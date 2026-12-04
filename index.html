@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ผจญภัยหุบเขายืมภาษา - เกมภาษาไทย ป.5</title>
+  <title>Loanword Valley 3D - ผจญภัยหุบเขายืมภาษา 3 มิติ</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
   <style>
@@ -25,7 +26,7 @@
       height: 100vh;
       overflow: hidden;
     }
-    canvas {
+    #three-canvas {
       display: block;
       width: 100%;
       height: 100%;
@@ -34,8 +35,8 @@
       position: fixed;
       right: 14px;
       bottom: 14px;
-      width: 156px;
-      height: 108px;
+      width: 150px;
+      height: 104px;
       object-fit: cover;
       transform: scaleX(-1);
       border-radius: 16px;
@@ -52,7 +53,7 @@
       border-radius: 50%;
       background: rgba(249, 115, 22, 0.94);
       border: 3px solid #ffffff;
-      box-shadow: 0 0 18px rgba(249, 115, 22, 0.9);
+      box-shadow: 0 0 18px rgba(249, 115, 22, 0.95);
       transform: translate(-50%, -50%);
       pointer-events: none;
       z-index: 35;
@@ -101,754 +102,65 @@
       box-shadow: 0 6px 16px rgba(14, 116, 144, 0.18);
       transition: transform 0.12s ease, background-color 0.15s ease;
     }
-    .hud-btn:hover { background: #f8fafc; }
     .hud-btn:active { transform: scale(0.96); }
 
-    .overlay-backdrop {
+    #quiz-hud {
       position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.52);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 40;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(860px, calc(100vw - 24px));
+      z-index: 18;
+      pointer-events: none;
     }
-    .overlay-backdrop.active {
-      display: flex;
+    .question-card {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border: 3px solid #38bdf8;
+      border-radius: 22px;
+      padding: 14px 18px;
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+      margin-bottom: 12px;
     }
-    .card-panel {
-      width: 100%;
-      max-width: 540px;
-      background: #ffffff;
+    .choices-grid {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .choices-grid { grid-template-columns: 1fr; }
+    }
+    .choice-btn {
+      position: relative;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.93);
       color: #0f172a;
-      border-radius: 26px;
-      padding: 24px;
-      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
-      border: 3px solid #bae6fd;
-      max-height: 92vh;
-      overflow-y: auto;
+      border: 2.5px solid #94a3b8;
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
     }
-  </style>
-</head>
-<body>
-  <div id="game-container">
-    <canvas id="game-canvas"></canvas>
-    <video id="video-preview" playsinline muted></video>
-    <div id="hand-cursor"></div>
-
-    <!-- แถบข้อมูลด้านบน -->
-    <div class="hud-bar">
-      <div class="hud-pill" id="hud-progress">ผจญภัยหุบเขายืมภาษา | ข้อ 1 / 40</div>
-      <div class="flex items-center gap-2">
-        <div class="hud-pill" id="hud-score">คะแนน: 0</div>
-        <button class="hud-btn" id="btn-sound" onclick="toggleSound()">เสียง: เปิด</button>
-        <button class="hud-btn" id="btn-home" onclick="showStartModal()">หน้าหลัก</button>
-      </div>
-    </div>
-
-    <!-- หน้าจอเริ่มต้น -->
-    <div id="start-modal" class="overlay-backdrop active">
-      <div class="card-panel text-center">
-        <div class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-3.5 py-1 rounded-full mb-2">
-          ภาษาไทย ชั้นประถมศึกษาปีที่ 5 • 40 คำถาม
-        </div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-1">
-          🐰 ผจญภัยหุบเขายืมภาษา
-        </h1>
-        <p class="text-slate-600 text-sm mb-4">
-          ช่วยกระต่ายน้อยข้ามสะพานหุบเขาและตอบคำถามเรื่องคำยืมภาษาต่างประเทศ
-        </p>
-
-        <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 text-left text-xs sm:text-sm text-slate-700 space-y-1.5 mb-5">
-          <div><strong>✋ การควบคุมด้วยมือ (MediaPipe AR):</strong> ชี้ค้างที่ตัวเลือกประมาณ 1 วินาที หรือจีบนิ้วโป้งกับนิ้วชี้เพื่อเลือกคำตอบ</div>
-          <div><strong>🖱️ / 📱 การควบคุมสำรอง:</strong> ใช้เมาส์คลิกหรือใช้นิ้วแตะหน้าจอได้ทันทีแม้ไม่ได้เปิดกล้อง</div>
-        </div>
-
-        <div id="status-message" class="hidden mb-4 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200"></div>
-
-        <div class="space-y-2.5">
-          <button
-            id="btn-start-camera"
-            type="button"
-            onclick="startWithCamera()"
-            class="w-full py-3.5 px-5 rounded-2xl font-bold text-white bg-orange-500 hover:bg-orange-600 active:scale-[0.99] transition shadow-lg shadow-orange-500/25 cursor-pointer"
-          >
-            🚀 เปิดกล้องและเริ่มผจญภัย!
-          </button>
-          <button
-            id="btn-start-pointer"
-            type="button"
-            onclick="startWithoutCamera()"
-            class="w-full py-3 px-5 rounded-2xl font-bold text-white bg-slate-800 hover:bg-slate-900 active:scale-[0.99] transition cursor-pointer"
-          >
-            🖱️ เล่นด้วยเมาส์ / แตะหน้าจอ (ไม่ต้องใช้กล้อง)
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- หน้าจอสรุปผล -->
-    <div id="end-modal" class="overlay-backdrop">
-      <div class="card-panel text-center">
-        <div class="text-4xl mb-2">🏆</div>
-        <h2 class="text-2xl font-extrabold text-slate-900 mb-1">จบทริปหุบเขายืมภาษา!</h2>
-        <p class="text-slate-600 text-sm mb-4" id="end-summary">คุณทำคะแนนได้อย่างยอดเยี่ยม</p>
-        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-5">
-          <div class="text-xs text-amber-800 font-semibold">คะแนนรวมทั้งหมด</div>
-          <div class="text-3xl font-extrabold text-amber-600" id="end-score">0 / 400</div>
-        </div>
-        <button
-          type="button"
-          onclick="restartGame()"
-          class="w-full py-3.5 px-5 rounded-2xl font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition cursor-pointer"
-        >
-          🔄 เล่นใหม่อีกครั้ง
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const QUESTIONS = [
-      { q: "คำว่า 'ฟุตบอล' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาบาลี-สันสกฤต"], ans: 0, tip: "ฟุตบอล (Football) มาจากภาษาอังกฤษ" },
-      { q: "คำว่า 'ก๋วยเตี๋ยว' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาเขมร", "ภาษาชวา"], ans: 1, tip: "ก๋วยเตี๋ยว เป็นคำยืมภาษาจีน" },
-      { q: "คำว่า 'ซาโยนาระ' ยืมมาจากภาษาใด", choices: ["ภาษาญี่ปุ่น", "ภาษาเกาหลี", "ภาษาจีน", "ภาษาฝรั่งเศส"], ans: 0, tip: "ซาโยนาระ (さようなら) แปลว่า ลาก่อน ในภาษาญี่ปุ่น" },
-      { q: "คำว่า 'บัลเลต์' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาฝรั่งเศส", "ภาษาญี่ปุ่น", "ภาษาบาลี"], ans: 1, tip: "บัลเลต์ (Ballet) เป็นคำยืมภาษาฝรั่งเศส" },
-      { q: "คำว่า 'กิมจิ' ยืมมาจากภาษาใด", choices: ["ภาษาเกาหลี", "ภาษาจีน", "ภาษาอังกฤษ", "ภาษาชวา"], ans: 0, tip: "กิมจิ เป็นอาหารและคำยืมภาษาเกาหลี" },
-      { q: "คำว่า 'ซอส' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาสันสกฤต"], ans: 0, tip: "ซอส (Sauce) ยืมมาจากภาษาอังกฤษ" },
-      { q: "คำว่า 'เต้าหู้' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาชวา"], ans: 1, tip: "เต้าหู้ เป็นคำยืมภาษาจีน" },
-      { q: "คำว่า 'ซูชิ' ยืมมาจากภาษาใด", choices: ["ภาษาญี่ปุ่น", "ภาษาจีน", "ภาษาอังกฤษ", "ภาษาฝรั่งเศส"], ans: 0, tip: "ซูชิ เป็นคำยืมภาษาญี่ปุ่น" },
-      { q: "คำว่า 'กางเกง' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาบาลี"], ans: 1, tip: "กางเกง เป็นคำยืมภาษาจีน" },
-      { q: "คำว่า 'คอมพิวเตอร์' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "คอมพิวเตอร์ (Computer) มาจากภาษาอังกฤษ" },
-      { q: "คำว่า 'คาเฟ่' ยืมมาจากภาษาใด", choices: ["ภาษาฝรั่งเศส", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 0, tip: "คาเฟ่ (Café) มาจากภาษาฝรั่งเศส" },
-      { q: "คำว่า 'คาราเต้' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาจีน", "ภาษาชวา"], ans: 1, tip: "คาราเต้ เป็นศิลปะป้องกันตัวและคำยืมภาษาญี่ปุ่น" },
-      { q: "คำว่า 'เกี๊ยว' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาฝรั่งเศส"], ans: 1, tip: "เกี๊ยว เป็นคำยืมภาษาจีน" },
-      { q: "คำว่า 'อินเทอร์เน็ต' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "อินเทอร์เน็ต (Internet) มาจากภาษาอังกฤษ" },
-      { q: "คำว่า 'โอเปร่า' ยืมมาจากภาษาใด", choices: ["ภาษาอิตาลี/ยุโรป", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 0, tip: "โอเปร่า เป็นคำยืมจากภาษาต่างประเทศตะวันตก" },
-      { q: "คำว่า 'ราเม็ง' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาจีน", "ภาษาฝรั่งเศส"], ans: 1, tip: "ราเม็ง เป็นคำยืมภาษาญี่ปุ่น" },
-      { q: "คำว่า 'แปะ' ในความหมายว่าติด ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "แปะ เป็นคำยืมภาษาจีน" },
-      { q: "คำว่า 'เทนนิส' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "เทนนิส (Tennis) มาจากภาษาอังกฤษ" },
-      { q: "คำว่า 'อาริงาโตะ' แปลว่าขอบคุณ ยืมมาจากภาษาใด", choices: ["ภาษาญี่ปุ่น", "ภาษาจีน", "ภาษาอังกฤษ", "ภาษาฝรั่งเศส"], ans: 0, tip: "อาริงาโตะ (ありがとう) เป็นภาษาญี่ปุ่น" },
-      { q: "คำว่า 'กุหลาบ' ยืมมาจากภาษาใด", choices: ["ภาษาเปอร์เซีย", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 0, tip: "กุหลาบ เป็นคำยืมจากภาษาเปอร์เซีย" },
-      { q: "คำว่า 'พะโล้' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาฝรั่งเศส"], ans: 1, tip: "พะโล้ เป็นคำยืมภาษาจีน" },
-      { q: "คำว่า 'แท็กซี่' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "แท็กซี่ (Taxi) มาจากภาษาอังกฤษ" },
-      { q: "คำว่า 'บอนไซ' ยืมมาจากภาษาใด", choices: ["ภาษาญี่ปุ่น", "ภาษาจีน", "ภาษาอังกฤษ", "ภาษาฝรั่งเศส"], ans: 0, tip: "บอนไซ เป็นคำยืมภาษาญี่ปุ่น" },
-      { q: "คำว่า 'เจ๊' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "เจ๊ เป็นคำเรียกพี่สาวในภาษาจีน" },
-      { q: "คำว่า 'สเก็ต' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "สเก็ต (Skate) มาจากภาษาอังกฤษ" },
-      { q: "คำว่า 'ฮันบก' ยืมมาจากภาษาใด", choices: ["ภาษาเกาหลี", "ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น"], ans: 0, tip: "ฮันบก คือชุดประจำชาติเกาหลี" },
-      { q: "คำว่า 'ตึก' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาฝรั่งเศส"], ans: 1, tip: "ตึก เป็นคำยืมภาษาจีน" },
-      { q: "คำว่า 'แบดมินตัน' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "แบดมินตัน (Badminton) มาจากภาษาอังกฤษ" },
-      { q: "คำว่า 'มังงะ' ยืมมาจากภาษาใด", choices: ["ภาษาญี่ปุ่น", "ภาษาจีน", "ภาษาอังกฤษ", "ภาษาฝรั่งเศส"], ans: 0, tip: "มังงะ คือการ์ตูนญี่ปุ่น" },
-      { q: "คำว่า 'ห้าง' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "ห้าง เป็นคำยืมภาษาจีน" },
-      { q: "คำว่า 'ช็อกโกแลต' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "ช็อกโกแลต (Chocolate) มาจากภาษาอังกฤษ" },
-      { q: "คำว่า 'วอลเลย์บอล' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "วอลเลย์บอล (Volleyball) มาจากภาษาอังกฤษ" },
-      { q: "คำว่า 'จาน' ในความหมายภาชนะ ยืมมาจากภาษาใด", choices: ["ภาษาเปอร์เซีย/ชวา", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 0, tip: "จาน เป็นคำยืมภาษาต่างประเทศ" },
-      { q: "คำว่า 'เค้ก' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "เค้ก (Cake) มาจากภาษาอังกฤษ" },
-      { q: "คำว่า 'ยูโด' ยืมมาจากภาษาใด", choices: ["ภาษาญี่ปุ่น", "ภาษาจีน", "ภาษาอังกฤษ", "ภาษาฝรั่งเศส"], ans: 0, tip: "ยูโด เป็นศิลปะการต่อสู้ของญี่ปุ่น" },
-      { q: "คำว่า 'เก้าอี้' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "เก้าอี้ เป็นคำยืมภาษาจีน" },
-      { q: "คำว่า 'ไมโครโฟน' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "ไมโครโฟน (Microphone) มาจากภาษาอังกฤษ" },
-      { q: "คำว่า 'ซากุระ' ยืมมาจากภาษาใด", choices: ["ภาษาญี่ปุ่น", "ภาษาจีน", "ภาษาอังกฤษ", "ภาษาเกาหลี"], ans: 0, tip: "ซากุระ เป็นชื่อดอกไม้ในภาษาญี่ปุ่น" },
-      { q: "คำว่า 'โต๊ะ' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "โต๊ะ เป็นคำยืมภาษาจีน" },
-      { q: "คำว่า 'ซุปเปอร์มาร์เก็ต' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "ซุปเปอร์มาร์เก็ต (Supermarket) มาจากภาษาอังกฤษ" }
-    ];
-
-    const canvas = document.getElementById("game-canvas");
-    const ctx = canvas.getContext("2d");
-    const videoEl = document.getElementById("video-preview");
-    const cursorEl = document.getElementById("hand-cursor");
-    const statusMsgEl = document.getElementById("status-message");
-
-    let width = 0, height = 0;
-    let currentIndex = 0;
-    let score = 0;
-    let selectedChoice = null;
-    let feedbackText = "";
-    let feedbackColor = "#fef08a";
-    let lockedNext = false;
-    let soundEnabled = true;
-    let cameraActive = false;
-    let mpCamera = null;
-    let mpHands = null;
-
-    let pointerPos = { x: -100, y: -100, active: false };
-    let hoveredChoice = null;
-    let hoverStartTime = 0;
-    let wasPinching = false;
-    let choiceRects = [];
-    let confirmRect = null;
-    let bunnyJumpStart = 0;
-    let bunnyJumping = false;
-
-    const clouds = [
-      { x: 0.14, y: 0.14, s: 1.0, speed: 0.008 },
-      { x: 0.52, y: 0.10, s: 0.85, speed: 0.006 },
-      { x: 0.84, y: 0.17, s: 1.15, speed: 0.009 }
-    ];
-
-    function resizeCanvas() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      computeLayoutRects();
+    .choice-btn:hover {
+      border-color: #0284c7;
+      background: #e0f2fe;
     }
-    window.addEventListener("resize", resizeCanvas);
-
-    function playTone(type) {
-      if (!soundEnabled) return;
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        const audioCtx = new AudioCtx();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        if (type === "select") {
-          osc.frequency.setValueAtTime(560, audioCtx.currentTime);
-          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-          osc.start();
-          osc.stop(audioCtx.currentTime + 0.08);
-        } else if (type === "correct") {
-          osc.frequency.setValueAtTime(660, audioCtx.currentTime);
-          osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.09);
-          gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
-          osc.start();
-          osc.stop(audioCtx.currentTime + 0.22);
-        } else if (type === "wrong") {
-          osc.frequency.setValueAtTime(240, audioCtx.currentTime);
-          gain.gain.setValueAtTime(0.11, audioCtx.currentTime);
-          osc.start();
-          osc.stop(audioCtx.currentTime + 0.2);
-        }
-      } catch (_) {}
+    .choice-btn.selected {
+      background: #f97316;
+      color: #ffffff;
+      border-color: #c2410c;
+      transform: scale(1.02);
     }
-
-    function toggleSound() {
-      soundEnabled = !soundEnabled;
-      document.getElementById("btn-sound").textContent = soundEnabled ? "เสียง: เปิด" : "เสียง: ปิด";
+    .choice-btn.correct {
+      background: #16a34a;
+      color: #ffffff;
+      border-color: #14532d;
     }
-
-    function showStatus(msg) {
-      statusMsgEl.textContent = msg;
-      statusMsgEl.classList.remove("hidden");
-    }
-
-    function hideStatus() {
-      statusMsgEl.classList.add("hidden");
-    }
-
-    function showStartModal() {
-      document.getElementById("end-modal").classList.remove("active");
-      document.getElementById("start-modal").classList.add("active");
-    }
-
-    function hideStartModal() {
-      document.getElementById("start-modal").classList.remove("active");
-    }
-
-    function updateHud() {
-      document.getElementById("hud-progress").textContent =
-        `ผจญภัยหุบเขายืมภาษา | ข้อ ${Math.min(currentIndex + 1, QUESTIONS.length)} / ${QUESTIONS.length}`;
-      document.getElementById("hud-score").textContent = `คะแนน: ${score}`;
-    }
-
-    function computeLayoutRects() {
-      const cols = width < 640 ? 1 : 2;
-      const padX = Math.min(36, width * 0.06);
-      const gap = 14;
-      const totalW = Math.min(820, width - padX * 2);
-      const startX = (width - totalW) / 2;
-      const cardW = cols === 2 ? (totalW - gap) / 2 : totalW;
-      const cardH = width < 640 ? 54 : 60;
-      const topY = Math.max(176, height * 0.34);
-
-      choiceRects = [];
-      for (let i = 0; i < 4; i++) {
-        const col = i % cols;
-        const row = Math.floor(i / cols);
-        choiceRects.push({
-          index: i,
-          x: startX + col * (cardW + gap),
-          y: topY + row * (cardH + gap),
-          w: cardW,
-          h: cardH
-        });
-      }
-
-      const btnW = Math.min(270, totalW);
-      const btnH = 48;
-      const btnY = topY + (cols === 2 ? 2 : 4) * (cardH + gap) + 12;
-      confirmRect = {
-        x: (width - btnW) / 2,
-        y: btnY,
-        w: btnW,
-        h: btnH
-      };
-    }
-
-    async function startWithCamera() {
-      hideStatus();
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showStatus("เบราว์เซอร์ไม่รองรับกล้องในโหมดนี้ สามารถกดเล่นด้วยเมาส์หรือแตะหน้าจอได้เลยครับ");
-        return;
-      }
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
-          audio: false
-        });
-        videoEl.srcObject = stream;
-        videoEl.style.display = "block";
-        await videoEl.play();
-        cameraActive = true;
-
-        if (typeof window.Hands === "function" && typeof window.Camera === "function") {
-          mpHands = new window.Hands({
-            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
-          });
-          mpHands.setOptions({
-            maxNumHands: 1,
-            modelComplexity: 1,
-            minDetectionConfidence: 0.65,
-            minTrackingConfidence: 0.6
-          });
-          mpHands.onResults((results) => {
-            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
-              const lm = results.multiHandLandmarks[0];
-              const tip = lm[8];
-              const thumb = lm[4];
-              const x = (1 - tip.x) * width;
-              const y = tip.y * height;
-              const dist = Math.hypot((1 - tip.x) - (1 - thumb.x), tip.y - thumb.y);
-              const pinching = dist < 0.055;
-              handlePointerMove(x, y, pinching);
-            } else {
-              cursorEl.style.display = "none";
-              pointerPos.active = false;
-              hoveredChoice = null;
-            }
-          });
-
-          mpCamera = new window.Camera(videoEl, {
-            onFrame: async () => {
-              if (cameraActive && mpHands) {
-                await mpHands.send({ image: videoEl });
-              }
-            },
-            width: 640,
-            height: 480
-          });
-          await mpCamera.start();
-        }
-
-        hideStartModal();
-        updateHud();
-      } catch (err) {
-        showStatus("ไม่สามารถเปิดกล้องได้: " + (err && err.message ? err.message : "กรุณาอนุญาตสิทธิ์กล้อง หรือกดเล่นด้วยเมาส์/สัมผัส"));
-      }
-    }
-
-    function startWithoutCamera() {
-      hideStatus();
-      cameraActive = false;
-      videoEl.style.display = "none";
-      cursorEl.style.display = "none";
-      hideStartModal();
-      updateHud();
-    }
-
-    function restartGame() {
-      currentIndex = 0;
-      score = 0;
-      selectedChoice = null;
-      feedbackText = "";
-      lockedNext = false;
-      document.getElementById("end-modal").classList.remove("active");
-      updateHud();
-    }
-
-    function chooseOption(idx) {
-      if (lockedNext) return;
-      selectedChoice = idx;
-      feedbackText = "";
-      bunnyJumping = true;
-      bunnyJumpStart = performance.now();
-      playTone("select");
-    }
-
-    function confirmAnswer() {
-      if (lockedNext || selectedChoice === null) return;
-      lockedNext = true;
-      bunnyJumping = true;
-      bunnyJumpStart = performance.now();
-      const item = QUESTIONS[currentIndex];
-      if (selectedChoice === item.ans) {
-        score += 10;
-        feedbackText = `ยอดเยี่ยม! ${item.tip}`;
-        feedbackColor = "#15803d";
-        playTone("correct");
-      } else {
-        feedbackText = `ลองดูอีกทีนะ — ${item.tip}`;
-        feedbackColor = "#b91c1c";
-        playTone("wrong");
-      }
-      updateHud();
-
-      setTimeout(() => {
-        if (currentIndex + 1 < QUESTIONS.length) {
-          currentIndex++;
-          selectedChoice = null;
-          feedbackText = "";
-          lockedNext = false;
-          updateHud();
-        } else {
-          document.getElementById("end-score").textContent = `${score} / ${QUESTIONS.length * 10}`;
-          document.getElementById("end-summary").textContent =
-            `ตอบถูก ${score / 10} จาก ${QUESTIONS.length} ข้อ เก่งมากครับ!`;
-          document.getElementById("end-modal").classList.add("active");
-          lockedNext = false;
-        }
-      }, 1350);
-    }
-
-    function hitTestChoice(x, y) {
-      for (const r of choiceRects) {
-        if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
-          return r.index;
-        }
-      }
-      return null;
-    }
-
-    function hitTestConfirm(x, y) {
-      if (!confirmRect || selectedChoice === null || lockedNext) return false;
-      return (
-        x >= confirmRect.x &&
-        x <= confirmRect.x + confirmRect.w &&
-        y >= confirmRect.y &&
-        y <= confirmRect.y + confirmRect.h
-      );
-    }
-
-    function handlePointerMove(x, y, isPinch) {
-      pointerPos = { x, y, active: true };
-      cursorEl.style.display = "block";
-      cursorEl.style.left = `${x}px`;
-      cursorEl.style.top = `${y}px`;
-      cursorEl.classList.toggle("pinching", Boolean(isPinch));
-
-      if (document.getElementById("start-modal").classList.contains("active") ||
-          document.getElementById("end-modal").classList.contains("active")) {
-        return;
-      }
-
-      const hitIdx = hitTestChoice(x, y);
-      const hitConf = hitTestConfirm(x, y);
-
-      if (isPinch && !wasPinching) {
-        if (hitIdx !== null) chooseOption(hitIdx);
-        else if (hitConf) confirmAnswer();
-      }
-      wasPinching = Boolean(isPinch);
-
-      if (hitIdx !== null) {
-        if (hoveredChoice !== hitIdx) {
-          hoveredChoice = hitIdx;
-          hoverStartTime = performance.now();
-        } else if (!lockedNext && performance.now() - hoverStartTime >= 1000) {
-          chooseOption(hitIdx);
-          hoverStartTime = performance.now() + 999999;
-        }
-      } else {
-        hoveredChoice = null;
-        if (hitConf && !lockedNext) {
-          confirmAnswer();
-        }
-      }
-    }
-
-    canvas.addEventListener("pointerdown", (e) => {
-      if (document.getElementById("start-modal").classList.contains("active") ||
-          document.getElementById("end-modal").classList.contains("active")) {
-        return;
-      }
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      const hitIdx = hitTestChoice(x, y);
-      if (hitIdx !== null) {
-        chooseOption(hitIdx);
-        return;
-      }
-      if (hitTestConfirm(x, y)) {
-        confirmAnswer();
-      }
-    });
-
-    canvas.addEventListener("pointermove", (e) => {
-      if (cameraActive) return;
-      const rect = canvas.getBoundingClientRect();
-      handlePointerMove(e.clientX - rect.left, e.clientY - rect.top, false);
-    });
-
-    function roundRect(x, y, w, h, r) {
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, r);
-    }
-
-    function drawCloud(cx, cy, s) {
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.scale(s, s);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-      ctx.beginPath();
-      ctx.arc(0, 0, 26, 0, Math.PI * 2);
-      ctx.arc(24, -6, 32, 0, Math.PI * 2);
-      ctx.arc(54, 0, 25, 0, Math.PI * 2);
-      ctx.arc(26, 10, 28, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function drawTree(tx, ty, scale, tint) {
-      ctx.save();
-      ctx.translate(tx, ty);
-      ctx.scale(scale, scale);
-      ctx.fillStyle = "#78350f";
-      ctx.fillRect(-6, -24, 12, 26);
-      ctx.fillStyle = tint;
-      ctx.beginPath();
-      ctx.arc(0, -40, 28, 0, Math.PI * 2);
-      ctx.arc(-20, -28, 22, 0, Math.PI * 2);
-      ctx.arc(20, -28, 22, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function drawBunny(bx, by, hopOffset) {
-      ctx.save();
-      ctx.translate(bx, by - hopOffset);
-
-      // หูยาวสีขาวชมพู
-      ctx.fillStyle = "#ffffff";
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(-9, -34, 6, 18, -0.15, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.ellipse(9, -34, 6, 18, 0.15, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#fda4af";
-      ctx.beginPath();
-      ctx.ellipse(-9, -34, 3, 11, -0.15, 0, Math.PI * 2);
-      ctx.ellipse(9, -34, 3, 11, 0.15, 0, Math.PI * 2);
-      ctx.fill();
-
-      // ตัวกระต่าย
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.ellipse(0, -6, 17, 15, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // หัวกระต่าย
-      ctx.beginPath();
-      ctx.arc(0, -18, 16, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // ตาและแก้มแดงน่ารัก
-      ctx.fillStyle = "#0f172a";
-      ctx.beginPath();
-      ctx.arc(-5.5, -19, 2.6, 0, Math.PI * 2);
-      ctx.arc(5.5, -19, 2.6, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "#fb7185";
-      ctx.beginPath();
-      ctx.arc(-10, -14, 3.5, 0, Math.PI * 2);
-      ctx.arc(10, -14, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // ผ้าพันคอสีส้ม
-      ctx.fillStyle = "#f97316";
-      roundRect(-13, -7, 26, 6, 3);
-      ctx.fill();
-
-      ctx.restore();
-    }
-
-    function renderValleyScene(now) {
-      // ท้องฟ้าสดใส
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.72);
-      skyGrad.addColorStop(0, "#38bdf8");
-      skyGrad.addColorStop(0.65, "#bae6fd");
-      skyGrad.addColorStop(1, "#fef9c3");
-      ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, width, height);
-
-      // พระอาทิตย์ยิ้มมุมซ้ายบน
-      const sunX = Math.max(90, width * 0.11);
-      const sunY = Math.max(105, height * 0.16);
-      ctx.fillStyle = "#fde047";
-      ctx.beginPath();
-      ctx.arc(sunX, sunY, 34, 0, Math.PI * 2);
-      ctx.fill();
-
-      // ก้อนเมฆลอยช้าๆ
-      for (const c of clouds) {
-        const cx = (((c.x + now * 0.00001 * c.speed * 100) % 1.25) - 0.12) * width;
-        drawCloud(cx, height * c.y, c.s);
-      }
-
-      // ภูเขาไกลด้านหลัง
-      ctx.fillStyle = "#6ee7b7";
-      ctx.beginPath();
-      ctx.moveTo(0, height * 0.74);
-      ctx.quadraticCurveTo(width * 0.22, height * 0.45, width * 0.46, height * 0.72);
-      ctx.quadraticCurveTo(width * 0.74, height * 0.42, width, height * 0.70);
-      ctx.lineTo(width, height);
-      ctx.lineTo(0, height);
-      ctx.closePath();
-      ctx.fill();
-
-      // ลำธารสีฟ้าใสกลางหุบเขา
-      const streamTop = height * 0.73;
-      ctx.fillStyle = "#22d3ee";
-      ctx.beginPath();
-      ctx.moveTo(width * 0.36, streamTop);
-      ctx.quadraticCurveTo(width * 0.48, height * 0.86, width * 0.32, height);
-      ctx.lineTo(width * 0.68, height);
-      ctx.quadraticCurveTo(width * 0.56, height * 0.86, width * 0.64, streamTop);
-      ctx.closePath();
-      ctx.fill();
-
-      // เนินหญ้าสองฝั่งหุบเขา
-      ctx.fillStyle = "#4ade80";
-      ctx.fillRect(0, streamTop, width, height - streamTop);
-
-      // สะพานไม้ข้ามหุบเขา
-      const bridgeW = Math.min(260, width * 0.36);
-      const bridgeX = (width - bridgeW) / 2;
-      const bridgeY = height * 0.74;
-      ctx.fillStyle = "#d97706";
-      roundRect(bridgeX, bridgeY, bridgeW, 18, 6);
-      ctx.fill();
-      ctx.strokeStyle = "#92400e";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // ต้นไม้น่ารักสองข้าง
-      drawTree(width * 0.1, height * 0.78, Math.min(1.1, width / 900), "#22c55e");
-      drawTree(width * 0.2, height * 0.81, Math.min(0.9, width / 950), "#16a34a");
-      drawTree(width * 0.82, height * 0.80, Math.min(0.95, width / 950), "#22c55e");
-      drawTree(width * 0.91, height * 0.77, Math.min(1.12, width / 900), "#15803d");
-
-      // น้องกระต่ายกระโดดตามความคืบหน้าข้อ
-      let hop = Math.abs(Math.sin(now * 0.004)) * 8;
-      if (bunnyJumping) {
-        const t = (now - bunnyJumpStart) / 360;
-        if (t >= 1) bunnyJumping = false;
-        else hop = Math.sin(t * Math.PI) * 28;
-      }
-      const progressRatio = currentIndex / Math.max(1, QUESTIONS.length - 1);
-      const bunnyX = bridgeX + 26 + progressRatio * (bridgeW - 52);
-      drawBunny(bunnyX, bridgeY + 2, hop);
-    }
-
-    function renderLoop(now) {
-      renderValleyScene(now);
-
-      const item = QUESTIONS[currentIndex];
-      const boxW = Math.min(820, width - Math.min(36, width * 0.06) * 2);
-      const boxX = (width - boxW) / 2;
-      const boxY = Math.max(66, height * 0.11);
-
-      // กล่องคำถามโทนสว่างอ่านง่าย
-      ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
-      roundRect(boxX, boxY, boxW, 112, 22);
-      ctx.fill();
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-
-      ctx.fillStyle = "#0f172a";
-      ctx.font = `bold ${width < 640 ? 17 : 21}px 'Sarabun', 'Noto Sans Thai', sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(`ข้อที่ ${currentIndex + 1}: ${item.q} ?`, width / 2, boxY + 42);
-
-      ctx.fillStyle = feedbackText ? feedbackColor : "#475569";
-      ctx.font = `600 ${width < 640 ? 13 : 15}px 'Sarabun', 'Noto Sans Thai', sans-serif`;
-      ctx.fillText(
-        feedbackText || "เลือกคำตอบที่ถูกต้อง แล้วกดปุ่มยืนยันคำตอบ",
-        width / 2,
-        boxY + 82
-      );
-
-      // ปุ่มตัวเลือกทั้ง 4 ตัว
-      for (const r of choiceRects) {
-        const isPicked = selectedChoice === r.index;
-        const isHovered = hoveredChoice === r.index;
-        ctx.fillStyle = isPicked
-          ? "#f97316"
-          : isHovered
-          ? "#e0f2fe"
-          : "rgba(255, 255, 255, 0.94)";
-        roundRect(r.x, r.y, r.w, r.h, 16);
-        ctx.fill();
-
-        ctx.strokeStyle = isPicked ? "#c2410c" : isHovered ? "#0284c7" : "#94a3b8";
-        ctx.lineWidth = isPicked ? 2.5 : 2;
-        ctx.stroke();
-
-        if (isHovered && !lockedNext) {
-          const progress = Math.min(1, Math.max(0, (now - hoverStartTime) / 1000));
-          ctx.fillStyle = "rgba(14, 165, 233, 0.25)";
-          roundRect(r.x, r.y, r.w * progress, r.h, 16);
-          ctx.fill();
-        }
-
-        ctx.fillStyle = isPicked ? "#ffffff" : "#0f172a";
-        ctx.font = `bold ${width < 640 ? 15 : 17}px 'Sarabun', 'Noto Sans Thai', sans-serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(item.choices[r.index], r.x + r.w / 2, r.y + r.h / 2);
-      }
-
-      // ปุ่มยืนยันคำตอบ
-      if (confirmRect) {
-        const enabled = selectedChoice !== null && !lockedNext;
-        ctx.fillStyle = enabled ? "#16a34a" : "rgba(255, 255, 255, 0.72)";
-        roundRect(confirmRect.x, confirmRect.y, confirmRect.w, confirmRect.h, 16);
-        ctx.fill();
-
-        ctx.strokeStyle = enabled ? "#15803d" : "#cbd5e1";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        ctx.fillStyle = enabled ? "#ffffff" : "#64748b";
-        ctx.font = `bold ${width < 640 ? 15 : 17}px 'Sarabun', 'Noto Sans Thai', sans-serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("ยืนยันคำตอบ", confirmRect.x + confirmRect.w / 2, confirmRect.y + confirmRect.h / 2);
-      }
-
-      requestAnimationFrame(renderLoop);
-    }
-
-    resizeCanvas();
-    updateHud();
-    requestAnimationFrame(renderLoop);
-  </script>
-</body>
-</html>
+    .choice-btn.wrong {
+      background: #dc2
