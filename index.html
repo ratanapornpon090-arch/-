@@ -17,7 +17,7 @@
       overflow: hidden;
       touch-action: none;
       font-family: 'Sarabun', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
-      background: #0f172a;
+      background: #38bdf8;
     }
     #game-container {
       position: relative;
@@ -38,21 +38,21 @@
       height: 108px;
       object-fit: cover;
       transform: scaleX(-1);
-      border-radius: 14px;
-      border: 2px solid rgba(255, 255, 255, 0.55);
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      border-radius: 16px;
+      border: 3px solid #ffffff;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.35);
       z-index: 25;
       display: none;
-      background: #020617;
+      background: #0f172a;
     }
     #hand-cursor {
       position: fixed;
-      width: 28px;
-      height: 28px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
-      background: rgba(249, 115, 22, 0.92);
+      background: rgba(249, 115, 22, 0.94);
       border: 3px solid #ffffff;
-      box-shadow: 0 0 16px rgba(249, 115, 22, 0.9);
+      box-shadow: 0 0 18px rgba(249, 115, 22, 0.9);
       transform: translate(-50%, -50%);
       pointer-events: none;
       z-index: 35;
@@ -60,7 +60,7 @@
       transition: background-color 0.12s ease, transform 0.12s ease;
     }
     #hand-cursor.pinching {
-      background: rgba(34, 197, 94, 0.95);
+      background: rgba(34, 197, 94, 0.96);
       transform: translate(-50%, -50%) scale(1.28);
     }
     .hud-bar {
@@ -78,36 +78,37 @@
     }
     .hud-pill {
       pointer-events: auto;
-      background: rgba(15, 23, 42, 0.78);
-      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
       backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      border: 2px solid rgba(255, 255, 255, 0.95);
       border-radius: 999px;
-      padding: 8px 14px;
+      padding: 8px 15px;
       font-size: 14px;
-      font-weight: 600;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(14, 116, 144, 0.22);
     }
     .hud-btn {
       pointer-events: auto;
-      background: rgba(30, 41, 59, 0.88);
-      color: #f8fafc;
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.94);
+      color: #0f172a;
+      border: 2px solid #e2e8f0;
       border-radius: 999px;
       padding: 8px 14px;
       font-size: 14px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
+      box-shadow: 0 6px 16px rgba(14, 116, 144, 0.18);
       transition: transform 0.12s ease, background-color 0.15s ease;
     }
-    .hud-btn:hover { background: rgba(51, 65, 85, 0.95); }
+    .hud-btn:hover { background: #f8fafc; }
     .hud-btn:active { transform: scale(0.96); }
 
     .overlay-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.72);
-      backdrop-filter: blur(5px);
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(4px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -122,9 +123,10 @@
       max-width: 540px;
       background: #ffffff;
       color: #0f172a;
-      border-radius: 24px;
+      border-radius: 26px;
       padding: 24px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+      border: 3px solid #bae6fd;
       max-height: 92vh;
       overflow-y: auto;
     }
@@ -149,18 +151,18 @@
     <!-- หน้าจอเริ่มต้น -->
     <div id="start-modal" class="overlay-backdrop active">
       <div class="card-panel text-center">
-        <div class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full mb-2">
+        <div class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-3.5 py-1 rounded-full mb-2">
           ภาษาไทย ชั้นประถมศึกษาปีที่ 5 • 40 คำถาม
         </div>
         <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-1">
           🐰 ผจญภัยหุบเขายืมภาษา
         </h1>
         <p class="text-slate-600 text-sm mb-4">
-          ช่วยกระต่ายน้อยเดินทางข้ามหุบเขาและตอบคำถามเรื่องคำยืมภาษาต่างประเทศ
+          ช่วยกระต่ายน้อยข้ามสะพานหุบเขาและตอบคำถามเรื่องคำยืมภาษาต่างประเทศ
         </p>
 
         <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 text-left text-xs sm:text-sm text-slate-700 space-y-1.5 mb-5">
-          <div><strong>✋ การควบคุมด้วยมือ (MediaPipe AR):</strong> ชี้ค้างที่ตัวเลือกประมาณ 1 วินาที หรือจีบนิ้วโป้งกับนิ้วชี้เพื่อเลือกคำตอบ แล้วเลือกสะพาน/ปุ่มยืนยัน</div>
+          <div><strong>✋ การควบคุมด้วยมือ (MediaPipe AR):</strong> ชี้ค้างที่ตัวเลือกประมาณ 1 วินาที หรือจีบนิ้วโป้งกับนิ้วชี้เพื่อเลือกคำตอบ</div>
           <div><strong>🖱️ / 📱 การควบคุมสำรอง:</strong> ใช้เมาส์คลิกหรือใช้นิ้วแตะหน้าจอได้ทันทีแม้ไม่ได้เปิดกล้อง</div>
         </div>
 
@@ -276,6 +278,14 @@
     let wasPinching = false;
     let choiceRects = [];
     let confirmRect = null;
+    let bunnyJumpStart = 0;
+    let bunnyJumping = false;
+
+    const clouds = [
+      { x: 0.14, y: 0.14, s: 1.0, speed: 0.008 },
+      { x: 0.52, y: 0.10, s: 0.85, speed: 0.006 },
+      { x: 0.84, y: 0.17, s: 1.15, speed: 0.009 }
+    ];
 
     function resizeCanvas() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -298,7 +308,7 @@
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         if (type === "select") {
-          osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(560, audioCtx.currentTime);
           gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
           osc.start();
           osc.stop(audioCtx.currentTime + 0.08);
@@ -353,8 +363,8 @@
       const totalW = Math.min(820, width - padX * 2);
       const startX = (width - totalW) / 2;
       const cardW = cols === 2 ? (totalW - gap) / 2 : totalW;
-      const cardH = width < 640 ? 54 : 62;
-      const topY = Math.max(150, height * 0.34);
+      const cardH = width < 640 ? 54 : 60;
+      const topY = Math.max(176, height * 0.34);
 
       choiceRects = [];
       for (let i = 0; i < 4; i++) {
@@ -369,8 +379,8 @@
         });
       }
 
-      const btnW = Math.min(280, totalW);
-      const btnH = 50;
+      const btnW = Math.min(270, totalW);
+      const btnH = 48;
       const btnY = topY + (cols === 2 ? 2 : 4) * (cardH + gap) + 12;
       confirmRect = {
         x: (width - btnW) / 2,
@@ -465,21 +475,25 @@
       if (lockedNext) return;
       selectedChoice = idx;
       feedbackText = "";
+      bunnyJumping = true;
+      bunnyJumpStart = performance.now();
       playTone("select");
     }
 
     function confirmAnswer() {
       if (lockedNext || selectedChoice === null) return;
       lockedNext = true;
+      bunnyJumping = true;
+      bunnyJumpStart = performance.now();
       const item = QUESTIONS[currentIndex];
       if (selectedChoice === item.ans) {
         score += 10;
-        feedbackText = `ถูกต้อง! ${item.tip}`;
-        feedbackColor = "#86efac";
+        feedbackText = `ยอดเยี่ยม! ${item.tip}`;
+        feedbackColor = "#15803d";
         playTone("correct");
       } else {
-        feedbackText = `ยังไม่ถูก — ${item.tip}`;
-        feedbackColor = "#fca5a5";
+        feedbackText = `ลองดูอีกทีนะ — ${item.tip}`;
+        feedbackColor = "#b91c1c";
         playTone("wrong");
       }
       updateHud();
@@ -586,80 +600,243 @@
       ctx.roundRect(x, y, w, h, r);
     }
 
-    function renderLoop(now) {
-      const grad = ctx.createLinearGradient(0, 0, 0, height);
-      grad.addColorStop(0, "#0f172a");
-      grad.addColorStop(0.55, "#134e4a");
-      grad.addColorStop(1, "#064e3b");
-      ctx.fillStyle = grad;
+    function drawCloud(cx, cy, s) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(s, s);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.arc(24, -6, 32, 0, Math.PI * 2);
+      ctx.arc(54, 0, 25, 0, Math.PI * 2);
+      ctx.arc(26, 10, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawTree(tx, ty, scale, tint) {
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = "#78350f";
+      ctx.fillRect(-6, -24, 12, 26);
+      ctx.fillStyle = tint;
+      ctx.beginPath();
+      ctx.arc(0, -40, 28, 0, Math.PI * 2);
+      ctx.arc(-20, -28, 22, 0, Math.PI * 2);
+      ctx.arc(20, -28, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBunny(bx, by, hopOffset) {
+      ctx.save();
+      ctx.translate(bx, by - hopOffset);
+
+      // หูยาวสีขาวชมพู
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(-9, -34, 6, 18, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(9, -34, 6, 18, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#fda4af";
+      ctx.beginPath();
+      ctx.ellipse(-9, -34, 3, 11, -0.15, 0, Math.PI * 2);
+      ctx.ellipse(9, -34, 3, 11, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ตัวกระต่าย
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(0, -6, 17, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // หัวกระต่าย
+      ctx.beginPath();
+      ctx.arc(0, -18, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // ตาและแก้มแดงน่ารัก
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(-5.5, -19, 2.6, 0, Math.PI * 2);
+      ctx.arc(5.5, -19, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#fb7185";
+      ctx.beginPath();
+      ctx.arc(-10, -14, 3.5, 0, Math.PI * 2);
+      ctx.arc(10, -14, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ผ้าพันคอสีส้ม
+      ctx.fillStyle = "#f97316";
+      roundRect(-13, -7, 26, 6, 3);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function renderValleyScene(now) {
+      // ท้องฟ้าสดใส
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.72);
+      skyGrad.addColorStop(0, "#38bdf8");
+      skyGrad.addColorStop(0.65, "#bae6fd");
+      skyGrad.addColorStop(1, "#fef9c3");
+      ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, width, height);
+
+      // พระอาทิตย์ยิ้มมุมซ้ายบน
+      const sunX = Math.max(90, width * 0.11);
+      const sunY = Math.max(105, height * 0.16);
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ก้อนเมฆลอยช้าๆ
+      for (const c of clouds) {
+        const cx = (((c.x + now * 0.00001 * c.speed * 100) % 1.25) - 0.12) * width;
+        drawCloud(cx, height * c.y, c.s);
+      }
+
+      // ภูเขาไกลด้านหลัง
+      ctx.fillStyle = "#6ee7b7";
+      ctx.beginPath();
+      ctx.moveTo(0, height * 0.74);
+      ctx.quadraticCurveTo(width * 0.22, height * 0.45, width * 0.46, height * 0.72);
+      ctx.quadraticCurveTo(width * 0.74, height * 0.42, width, height * 0.70);
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fill();
+
+      // ลำธารสีฟ้าใสกลางหุบเขา
+      const streamTop = height * 0.73;
+      ctx.fillStyle = "#22d3ee";
+      ctx.beginPath();
+      ctx.moveTo(width * 0.36, streamTop);
+      ctx.quadraticCurveTo(width * 0.48, height * 0.86, width * 0.32, height);
+      ctx.lineTo(width * 0.68, height);
+      ctx.quadraticCurveTo(width * 0.56, height * 0.86, width * 0.64, streamTop);
+      ctx.closePath();
+      ctx.fill();
+
+      // เนินหญ้าสองฝั่งหุบเขา
+      ctx.fillStyle = "#4ade80";
+      ctx.fillRect(0, streamTop, width, height - streamTop);
+
+      // สะพานไม้ข้ามหุบเขา
+      const bridgeW = Math.min(260, width * 0.36);
+      const bridgeX = (width - bridgeW) / 2;
+      const bridgeY = height * 0.74;
+      ctx.fillStyle = "#d97706";
+      roundRect(bridgeX, bridgeY, bridgeW, 18, 6);
+      ctx.fill();
+      ctx.strokeStyle = "#92400e";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // ต้นไม้น่ารักสองข้าง
+      drawTree(width * 0.1, height * 0.78, Math.min(1.1, width / 900), "#22c55e");
+      drawTree(width * 0.2, height * 0.81, Math.min(0.9, width / 950), "#16a34a");
+      drawTree(width * 0.82, height * 0.80, Math.min(0.95, width / 950), "#22c55e");
+      drawTree(width * 0.91, height * 0.77, Math.min(1.12, width / 900), "#15803d");
+
+      // น้องกระต่ายกระโดดตามความคืบหน้าข้อ
+      let hop = Math.abs(Math.sin(now * 0.004)) * 8;
+      if (bunnyJumping) {
+        const t = (now - bunnyJumpStart) / 360;
+        if (t >= 1) bunnyJumping = false;
+        else hop = Math.sin(t * Math.PI) * 28;
+      }
+      const progressRatio = currentIndex / Math.max(1, QUESTIONS.length - 1);
+      const bunnyX = bridgeX + 26 + progressRatio * (bridgeW - 52);
+      drawBunny(bunnyX, bridgeY + 2, hop);
+    }
+
+    function renderLoop(now) {
+      renderValleyScene(now);
 
       const item = QUESTIONS[currentIndex];
       const boxW = Math.min(820, width - Math.min(36, width * 0.06) * 2);
       const boxX = (width - boxW) / 2;
       const boxY = Math.max(66, height * 0.11);
 
-      ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
-      roundRect(boxX, boxY, boxW, 118, 20);
+      // กล่องคำถามโทนสว่างอ่านง่าย
+      ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+      roundRect(boxX, boxY, boxW, 112, 22);
       ctx.fill();
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = `bold ${width < 640 ? 18 : 22}px 'Sarabun', 'Noto Sans Thai', sans-serif`;
+      ctx.fillStyle = "#0f172a";
+      ctx.font = `bold ${width < 640 ? 17 : 21}px 'Sarabun', 'Noto Sans Thai', sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(`ข้อที่ ${currentIndex + 1}: ${item.q} ?`, width / 2, boxY + 46);
+      ctx.fillText(`ข้อที่ ${currentIndex + 1}: ${item.q} ?`, width / 2, boxY + 42);
 
-      ctx.fillStyle = feedbackText ? feedbackColor : "#cbd5e1";
-      ctx.font = `${width < 640 ? 13 : 15}px 'Sarabun', 'Noto Sans Thai', sans-serif`;
+      ctx.fillStyle = feedbackText ? feedbackColor : "#475569";
+      ctx.font = `600 ${width < 640 ? 13 : 15}px 'Sarabun', 'Noto Sans Thai', sans-serif`;
       ctx.fillText(
         feedbackText || "เลือกคำตอบที่ถูกต้อง แล้วกดปุ่มยืนยันคำตอบ",
         width / 2,
-        boxY + 86
+        boxY + 82
       );
 
+      // ปุ่มตัวเลือกทั้ง 4 ตัว
       for (const r of choiceRects) {
         const isPicked = selectedChoice === r.index;
         const isHovered = hoveredChoice === r.index;
         ctx.fillStyle = isPicked
-          ? "rgba(249, 115, 22, 0.92)"
+          ? "#f97316"
           : isHovered
-          ? "rgba(30, 41, 59, 0.95)"
-          : "rgba(15, 23, 42, 0.78)";
+          ? "#e0f2fe"
+          : "rgba(255, 255, 255, 0.94)";
         roundRect(r.x, r.y, r.w, r.h, 16);
         ctx.fill();
 
-        ctx.strokeStyle = isPicked
-          ? "#fde047"
-          : isHovered
-          ? "#38bdf8"
-          : "rgba(255, 255, 255, 0.18)";
-        ctx.lineWidth = isPicked ? 2.5 : 1.5;
+        ctx.strokeStyle = isPicked ? "#c2410c" : isHovered ? "#0284c7" : "#94a3b8";
+        ctx.lineWidth = isPicked ? 2.5 : 2;
         ctx.stroke();
 
         if (isHovered && !lockedNext) {
           const progress = Math.min(1, Math.max(0, (now - hoverStartTime) / 1000));
-          ctx.fillStyle = "rgba(56, 189, 248, 0.25)";
+          ctx.fillStyle = "rgba(14, 165, 233, 0.25)";
           roundRect(r.x, r.y, r.w * progress, r.h, 16);
           ctx.fill();
         }
 
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = isPicked ? "#ffffff" : "#0f172a";
         ctx.font = `bold ${width < 640 ? 15 : 17}px 'Sarabun', 'Noto Sans Thai', sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(item.choices[r.index], r.x + r.w / 2, r.y + r.h / 2);
       }
 
+      // ปุ่มยืนยันคำตอบ
       if (confirmRect) {
         const enabled = selectedChoice !== null && !lockedNext;
-        ctx.fillStyle = enabled ? "#16a34a" : "rgba(71, 85, 105, 0.55)";
+        ctx.fillStyle = enabled ? "#16a34a" : "rgba(255, 255, 255, 0.72)";
         roundRect(confirmRect.x, confirmRect.y, confirmRect.w, confirmRect.h, 16);
         ctx.fill();
 
-        ctx.fillStyle = enabled ? "#ffffff" : "rgba(226, 232, 240, 0.65)";
+        ctx.strokeStyle = enabled ? "#15803d" : "#cbd5e1";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = enabled ? "#ffffff" : "#64748b";
         ctx.font = `bold ${width < 640 ? 15 : 17}px 'Sarabun', 'Noto Sans Thai', sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
