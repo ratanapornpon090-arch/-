@@ -79,15 +79,31 @@
     }
     .hud-pill {
       pointer-events: auto;
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.93);
       color: #0f172a;
       backdrop-filter: blur(8px);
       border: 2px solid rgba(255, 255, 255, 0.95);
       border-radius: 999px;
       padding: 8px 15px;
       font-size: 14px;
-      font-weight: 700;
+      font-weight: 800;
       box-shadow: 0 6px 18px rgba(14, 116, 144, 0.22);
+    }
+    .timer-pill {
+      pointer-events: auto;
+      background: #fef08a;
+      color: #854d0e;
+      border: 2px solid #facc15;
+      border-radius: 999px;
+      padding: 8px 15px;
+      font-size: 14px;
+      font-weight: 900;
+      box-shadow: 0 6px 18px rgba(202, 138, 4, 0.25);
+    }
+    .timer-pill.urgent {
+      background: #fee2e2;
+      color: #991b1b;
+      border-color: #ef4444;
     }
     .hud-btn {
       pointer-events: auto;
@@ -119,10 +135,24 @@
       backdrop-filter: blur(10px);
       border: 3px solid #38bdf8;
       border-radius: 22px;
-      padding: 14px 18px;
+      padding: 14px 18px 12px;
       text-align: center;
       box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
       margin-bottom: 12px;
+    }
+    .time-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .time-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+      transition: width 0.12s linear;
     }
     .choices-grid {
       pointer-events: auto;
@@ -136,7 +166,7 @@
     .choice-btn {
       position: relative;
       overflow: hidden;
-      background: rgba(255, 255, 255, 0.93);
+      background: rgba(255, 255, 255, 0.94);
       color: #0f172a;
       border: 2.5px solid #94a3b8;
       border-radius: 16px;
@@ -150,12 +180,6 @@
     .choice-btn:hover {
       border-color: #0284c7;
       background: #e0f2fe;
-    }
-    .choice-btn.selected {
-      background: #f97316;
-      color: #ffffff;
-      border-color: #c2410c;
-      transform: scale(1.02);
     }
     .choice-btn.correct {
       background: #16a34a;
@@ -213,6 +237,7 @@
     <div class="hud-bar">
       <div class="hud-pill" id="hud-progress">🐰 Loanword Valley 3D | ข้อ 1 / 40</div>
       <div class="flex items-center gap-2">
+        <div class="timer-pill" id="hud-timer">⏱️ 15 วิ</div>
         <div class="hud-pill" id="hud-score">คะแนน: 0</div>
         <button class="hud-btn" id="btn-sound" onclick="toggleSound()">เสียง: เปิด</button>
         <button class="hud-btn" id="btn-home" onclick="showStartModal()">หน้าหลัก</button>
@@ -226,7 +251,10 @@
           ข้อที่ 1: คำว่า 'ฟุตบอล' ยืมมาจากภาษาใด ?
         </div>
         <div id="feedback-text" class="text-xs sm:text-sm font-bold text-slate-600 mt-1">
-          แตะคำตอบที่ถูกต้อง น้องกระต่ายจะกระโดดพุ่งผ่านด่าน!
+          มีเวลาข้อละ 15 วินาที • ตอบถูกกระต่ายกระโดดดีใจมีพลุประกาย ตอบผิดหกล้มกลิ้ง!
+        </div>
+        <div class="time-track">
+          <div class="time-fill" id="time-fill"></div>
         </div>
       </div>
 
@@ -242,18 +270,19 @@
     <div id="start-modal" class="overlay-backdrop active">
       <div class="card-panel text-center">
         <div class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-3.5 py-1 rounded-full mb-2">
-          ภาษาไทย ป.5 • โลก 3 มิติเต็มรูปแบบ • 40 คำถาม
+          ภาษาไทย ป.5 • โลก 3 มิติ • ข้อละ 15 วินาที • 40 คำถาม
         </div>
         <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-1">
           🐰 ผจญภัยหุบเขายืมภาษา 3D
         </h1>
         <p class="text-slate-600 text-sm mb-4">
-          วิ่งตะลุยหุบเขา 3 มิติกับน้องกระต่าย ตอบคำถามคำยืมภาษาต่างประเทศให้ถูกต้องเพื่อพุ่งข้ามด่าน!
+          วิ่งตะลุยหุบเขา 3 มิติ ตอบถูกกระโดดดีใจพร้อมพลุประกาย ตอบผิดหกล้มกลิ้ง!
         </p>
 
         <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 text-left text-xs sm:text-sm text-slate-700 space-y-1.5 mb-5">
+          <div><strong>⏱️ เวลากดข้อละ 15 วินาที:</strong> มีเวลาคิดและชี้เลือกสบาย ๆ ขึ้น</div>
           <div><strong>✋ โหมดกล้อง AR:</strong> ชี้ค้างที่ป้ายคำตอบ 0.9 วินาที หรือจีบนิ้วโป้งกับนิ้วชี้เพื่อตอบทันที</div>
-          <div><strong>🖱️ / 📱 โหมดปกติ:</strong> คลิกหรือแตะคำตอบได้เลย น้องกระต่ายจะวิ่งและกระโดดโชว์แบบ 3 มิติ</div>
+          <div><strong>🖱️ / 📱 โหมดปกติ:</strong> คลิกหรือแตะคำตอบได้เลย</div>
         </div>
 
         <div id="status-message" class="hidden mb-4 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200"></div>
@@ -299,6 +328,8 @@
   </div>
 
   <script>
+    const QUESTION_DURATION = 15.0; // เพิ่มเวลาการกดเป็น 15 วินาทีต่อข้อ
+
     const QUESTIONS = [
       { q: "คำว่า 'ฟุตบอล' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาบาลี-สันสกฤต"], ans: 0, tip: "ฟุตบอล (Football) มาจากภาษาอังกฤษ" },
       { q: "คำว่า 'ก๋วยเตี๋ยว' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาเขมร", "ภาษาชวา"], ans: 1, tip: "ก๋วยเตี๋ยว เป็นคำยืมภาษาจีน" },
@@ -344,7 +375,9 @@
 
     let currentIndex = 0;
     let score = 0;
+    let timeLeft = QUESTION_DURATION;
     let lockedNext = false;
+    let gameStarted = false;
     let soundEnabled = true;
     let cameraActive = false;
     let mpCamera = null;
@@ -359,174 +392,209 @@
     const statusMsgEl = document.getElementById("status-message");
     const choiceBtns = Array.from(document.querySelectorAll(".choice-btn"));
 
-    // === ตั้งค่าฉาก 3 มิติด้วย Three.js ===
+    // === ฉาก 3 มิติด้วย Three.js ===
     const canvas = document.getElementById("three-canvas");
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x7dd3fc);
-    scene.fog = new THREE.Fog(0xbae6fd, 18, 78);
+    scene.fog = new THREE.Fog(0xbae6fd, 20, 82);
 
-    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 140);
-    camera.position.set(0, 4.4, 8.2);
-    camera.lookAt(0, 1.3, -6);
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 150);
+    camera.position.set(0, 4.3, 8.4);
+    camera.lookAt(0, 1.35, -6);
 
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x4ade80, 0.95);
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x4ade80, 1.0);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.9);
-    dirLight.position.set(12, 20, 10);
-    dirLight.castShadow = true;
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.95);
+    dirLight.position.set(10, 22, 12);
     scene.add(dirLight);
 
-    // พื้นหญ้าหุบเขาและเส้นทางวิ่ง 3D
-    const grassGeo = new THREE.PlaneGeometry(160, 220);
-    const grassMat = new THREE.MeshLambertMaterial({ color: 0x4ade80 });
-    const grassMesh = new THREE.Mesh(grassGeo, grassMat);
+    // พื้นหญ้าหุบเขาและทางวิ่ง
+    const grassMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(180, 240),
+      new THREE.MeshLambertMaterial({ color: 0x4ade80 })
+    );
     grassMesh.rotation.x = -Math.PI / 2;
     grassMesh.position.z = -60;
     scene.add(grassMesh);
 
-    const pathGroup = new THREE.Group();
-    scene.add(pathGroup);
     const planks = [];
-    for (let i = 0; i < 42; i++) {
-      const isWood = i % 2 === 0;
-      const geo = new THREE.BoxGeometry(3.8, 0.16, 2.2);
-      const mat = new THREE.MeshLambertMaterial({ color: isWood ? 0xf59e0b : 0xfbbf24 });
-      const plank = new THREE.Mesh(geo, mat);
-      plank.position.set(0, 0.08, -i * 2.5 + 8);
-      pathGroup.add(plank);
+    for (let i = 0; i < 44; i++) {
+      const plank = new THREE.Mesh(
+        new THREE.BoxGeometry(4.0, 0.18, 2.2),
+        new THREE.MeshLambertMaterial({ color: i % 2 === 0 ? 0xf59e0b : 0xfbbf24 })
+      );
+      plank.position.set(0, 0.09, -i * 2.5 + 8);
+      scene.add(plank);
       planks.push(plank);
     }
 
-    // สร้างตัวละครน้องกระต่าย 3 มิติที่วิ่งได้จริง
+    // ปั้นน้องกระต่าย 3 มิติให้มีรายละเอียดสมจริงและขยับข้อต่อได้หลายจุด
     const bunny = new THREE.Group();
-    const whiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    const pinkMat = new THREE.MeshLambertMaterial({ color: 0xfda4af });
+    const bunnyPivot = new THREE.Group(); // ตัวหมุนสำหรับกระโดดตีลังกาดีใจ หรือหกล้มกลิ้ง
+    bunny.add(bunnyPivot);
+
+    const furMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    const innerEarMat = new THREE.MeshLambertMaterial({ color: 0xfba5c3 });
+    const noseMat = new THREE.MeshLambertMaterial({ color: 0xf43f5e });
     const scarfMat = new THREE.MeshLambertMaterial({ color: 0xf97316 });
     const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
 
-    const bodyMesh = new THREE.Mesh(new THREE.SphereGeometry(0.68, 20, 20), whiteMat);
-    bodyMesh.scale.set(0.95, 1.15, 1.1);
-    bodyMesh.position.y = 0.95;
-    bunny.add(bodyMesh);
+    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 24), furMat);
+    torso.scale.set(0.92, 1.05, 1.25);
+    torso.position.set(0, 0.95, 0.05);
+    bunnyPivot.add(torso);
 
-    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.58, 20, 20), whiteMat);
-    headMesh.position.set(0, 1.75, -0.15);
-    bunny.add(headMesh);
+    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.54, 20, 20), furMat);
+    chest.position.set(0, 1.18, -0.22);
+    bunnyPivot.add(chest);
 
-    const scarfMesh = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.11, 10, 24), scarfMat);
-    scarfMesh.rotation.x = Math.PI / 2;
-    scarfMesh.position.set(0, 1.38, -0.08);
-    bunny.add(scarfMesh);
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.11, 12, 24), scarfMat);
+    scarf.rotation.x = Math.PI / 2 + 0.15;
+    scarf.position.set(0, 1.42, -0.24);
+    bunnyPivot.add(scarf);
 
-    const tailMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 14), whiteMat);
-    tailMesh.position.set(0, 0.85, 0.72);
-    bunny.add(tailMesh);
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 1.82, -0.34);
+    bunnyPivot.add(headGroup);
 
-    function makeEar(xOffset) {
-      const earGroup = new THREE.Group();
-      const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.85, 14), whiteMat);
-      outer.position.y = 0.42;
-      const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.65, 12), pinkMat);
-      inner.position.set(0, 0.42, -0.07);
-      earGroup.add(outer, inner);
-      earGroup.position.set(xOffset, 2.15, -0.1);
-      return earGroup;
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.56, 24, 24), furMat);
+    cranium.scale.set(1.04, 0.96, 1.02);
+    headGroup.add(cranium);
+
+    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 16), furMat);
+    muzzle.scale.set(1.2, 0.85, 0.9);
+    muzzle.position.set(0, -0.1, -0.48);
+    headGroup.add(muzzle);
+
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), noseMat);
+    nose.position.set(0, -0.04, -0.71);
+    headGroup.add(nose);
+
+    const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), innerEarMat);
+    cheekL.position.set(-0.32, -0.11, -0.42);
+    const cheekR = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), innerEarMat);
+    cheekR.position.set(0.32, -0.11, -0.42);
+    headGroup.add(cheekL, cheekR);
+
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), eyeMat);
+    eyeL.position.set(-0.22, 0.06, -0.48);
+    const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), eyeMat);
+    eyeR.position.set(0.22, 0.06, -0.48);
+    headGroup.add(eyeL, eyeR);
+
+    function createEar(side) {
+      const g = new THREE.Group();
+      const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.95, 16), furMat);
+      outer.position.y = 0.45;
+      const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.72, 14), innerEarMat);
+      inner.position.set(0, 0.45, -0.07);
+      g.add(outer, inner);
+      g.position.set(side * 0.24, 0.42, 0.02);
+      g.rotation.z = -side * 0.14;
+      return g;
     }
-    const leftEar = makeEar(-0.24);
-    const rightEar = makeEar(0.24);
-    bunny.add(leftEar, rightEar);
+    const earL = createEar(-1);
+    const earR = createEar(1);
+    headGroup.add(earL, earR);
 
-    const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), eyeMat);
-    leftEye.position.set(-0.22, 1.82, -0.66);
-    const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), eyeMat);
-    rightEye.position.set(0.22, 1.82, -0.66);
-    bunny.add(leftEye, rightEye);
-
-    function makeLeg(x, z) {
-      const leg = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), whiteMat);
-      leg.scale.set(0.85, 0.75, 1.35);
-      leg.position.set(x, 0.24, z);
-      return leg;
+    function createLimb(x, y, z, scaleX, scaleY, scaleZ) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 14), furMat);
+      m.scale.set(scaleX, scaleY, scaleZ);
+      m.position.set(x, y, z);
+      return m;
     }
-    const legFL = makeLeg(-0.34, -0.35);
-    const legFR = makeLeg(0.34, -0.35);
-    const legBL = makeLeg(-0.38, 0.35);
-    const legBR = makeLeg(0.38, 0.35);
-    bunny.add(legFL, legFR, legBL, legBR);
+    const armL = createLimb(-0.46, 1.05, -0.25, 0.75, 1.2, 0.75);
+    const armR = createLimb(0.46, 1.05, -0.25, 0.75, 1.2, 0.75);
+    const legL = createLimb(-0.38, 0.28, 0.25, 0.95, 0.8, 1.45);
+    const legR = createLimb(0.38, 0.28, 0.25, 0.95, 0.8, 1.45);
+    bunnyPivot.add(armL, armR, legL, legR);
 
-    bunny.position.set(0, 0.12, 1.8);
+    const tail = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), furMat);
+    tail.position.set(0, 0.88, 0.78);
+    bunnyPivot.add(tail);
+
+    bunny.position.set(0, 0.16, 1.8);
     scene.add(bunny);
 
-    // ต้นสน 3D และภูเขาสองข้างทาง
+    // ต้นสนและภูเขา 3 มิติ
     const props3D = [];
-    function spawnTree(x, z) {
-      const tree = new THREE.Group();
+    function addTree(x, z, scale) {
+      const t = new THREE.Group();
       const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.25, 0.35, 1.4, 10),
+        new THREE.CylinderGeometry(0.24, 0.34, 1.4, 10),
         new THREE.MeshLambertMaterial({ color: 0x78350f })
       );
       trunk.position.y = 0.7;
-      const leaves1 = new THREE.Mesh(
-        new THREE.ConeGeometry(1.3, 2.2, 12),
-        new THREE.MeshLambertMaterial({ color: 0x16a34a })
+      const c1 = new THREE.Mesh(
+        new THREE.ConeGeometry(1.35, 2.3, 14),
+        new THREE.MeshLambertMaterial({ color: 0x15803d })
       );
-      leaves1.position.y = 2.1;
-      const leaves2 = new THREE.Mesh(
-        new THREE.ConeGeometry(0.95, 1.8, 12),
+      c1.position.y = 2.1;
+      const c2 = new THREE.Mesh(
+        new THREE.ConeGeometry(1.0, 1.9, 14),
         new THREE.MeshLambertMaterial({ color: 0x22c55e })
       );
-      leaves2.position.y = 3.2;
-      tree.add(trunk, leaves1, leaves2);
-      tree.position.set(x, 0, z);
-      scene.add(tree);
-      props3D.push(tree);
+      c2.position.y = 3.25;
+      t.add(trunk, c1, c2);
+      t.scale.setScalar(scale);
+      t.position.set(x, 0, z);
+      scene.add(t);
+      props3D.push(t);
     }
 
     for (let i = 0; i < 28; i++) {
       const z = -i * 4 + 8;
-      spawnTree(-4.8 - (i % 3) * 2.4, z);
-      spawnTree(4.8 + ((i + 1) % 3) * 2.4, z - 1.5);
+      addTree(-5.2 - (i % 3) * 2.5, z, 0.9 + (i % 2) * 0.25);
+      addTree(5.2 + ((i + 1) % 3) * 2.5, z - 1.5, 0.85 + ((i + 1) % 2) * 0.3);
     }
 
-    // เหรียญดาวทอง 3D ลอยบนเส้นทาง
-    const coins = [];
-    const coinGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.14, 20);
-    const coinMat = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
-    for (let i = 0; i < 8; i++) {
-      const coin = new THREE.Mesh(coinGeo, coinMat);
-      coin.rotation.x = Math.PI / 2;
-      coin.position.set((i % 3 - 1) * 1.1, 1.15, -i * 11 - 6);
-      scene.add(coin);
-      coins.push(coin);
+    // อนุภาคพลุประกายไฟ 3 มิติเมื่อตอบถูก
+    const sparks = [];
+    const sparkGeo = new THREE.OctahedronGeometry(0.16, 0);
+    const sparkColors = [0xfacc15, 0xf97316, 0xec4899, 0x22c55e, 0x38bdf8];
+    for (let i = 0; i < 36; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: sparkColors[i % sparkColors.length],
+        transparent: true,
+        opacity: 0
+      });
+      const mesh = new THREE.Mesh(sparkGeo, mat);
+      mesh.visible = false;
+      scene.add(mesh);
+      sparks.push({
+        mesh,
+        vel: new THREE.Vector3(),
+        life: 0
+      });
     }
 
-    // ซุ้มประตูคำถาม 3 มิติข้างหน้า
-    const gateGroup = new THREE.Group();
-    const pillarGeo = new THREE.BoxGeometry(0.45, 3.6, 0.45);
-    const pillarMat = new THREE.MeshLambertMaterial({ color: 0xf97316 });
-    const leftPillar = new THREE.Mesh(pillarGeo, pillarMat);
-    leftPillar.position.set(-2.1, 1.8, 0);
-    const rightPillar = new THREE.Mesh(pillarGeo, pillarMat);
-    rightPillar.position.set(2.1, 1.8, 0);
-    const topArch = new THREE.Mesh(
-      new THREE.BoxGeometry(4.8, 0.55, 0.55),
-      new THREE.MeshLambertMaterial({ color: 0x0284c7 })
-    );
-    topArch.position.set(0, 3.6, 0);
-    gateGroup.add(leftPillar, rightPillar, topArch);
-    gateGroup.position.set(0, 0, -14);
-    scene.add(gateGroup);
+    function triggerFireworks() {
+      const origin = bunny.position.clone().add(new THREE.Vector3(0, 1.6, -0.4));
+      sparks.forEach((s, idx) => {
+        s.mesh.visible = true;
+        s.mesh.position.copy(origin);
+        s.mesh.material.opacity = 1;
+        s.life = 0.95;
+        const angle = (idx / sparks.length) * Math.PI * 2;
+        const speed = 3.5 + (idx % 4) * 1.4;
+        s.vel.set(
+          Math.cos(angle) * speed,
+          3.2 + (idx % 5) * 1.1,
+          Math.sin(angle) * speed - 1.5
+        );
+      });
+    }
 
-    let runSpeed = 9.5;
-    let boostTimer = 0;
-    let jumpTimer = 0;
+    // สถานะท่าทางของกระต่าย: 'run' | 'cheer' | 'tumble'
+    let actionState = "run";
+    let actionTimer = 0;
     let targetLaneX = 0;
+    let baseRunSpeed = 9.5;
 
     window.addEventListener("resize", () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -544,16 +612,18 @@
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         if (type === "correct") {
-          osc.frequency.setValueAtTime(620, audioCtx.currentTime);
-          osc.frequency.setValueAtTime(920, audioCtx.currentTime + 0.09);
-          gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.09);
+          osc.frequency.setValueAtTime(1174.66, audioCtx.currentTime + 0.18);
+          gain.gain.setValueAtTime(0.13, audioCtx.currentTime);
           osc.start();
-          osc.stop(audioCtx.currentTime + 0.24);
+          osc.stop(audioCtx.currentTime + 0.32);
         } else {
-          osc.frequency.setValueAtTime(240, audioCtx.currentTime);
-          gain.gain.setValueAtTime(0.11, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+          osc.frequency.linearRampToValueAtTime(140, audioCtx.currentTime + 0.28);
+          gain.gain.setValueAtTime(0.13, audioCtx.currentTime);
           osc.start();
-          osc.stop(audioCtx.currentTime + 0.22);
+          osc.stop(audioCtx.currentTime + 0.3);
         }
       } catch (_) {}
     }
@@ -569,18 +639,24 @@
     }
 
     function showStartModal() {
+      gameStarted = false;
       document.getElementById("end-modal").classList.remove("active");
       document.getElementById("start-modal").classList.add("active");
     }
 
     function renderQuestionUI() {
       const item = QUESTIONS[currentIndex];
+      timeLeft = QUESTION_DURATION;
       document.getElementById("hud-progress").textContent =
         `🐰 Loanword Valley 3D | ข้อ ${currentIndex + 1} / ${QUESTIONS.length}`;
       document.getElementById("hud-score").textContent = `คะแนน: ${score}`;
+      document.getElementById("hud-timer").textContent = `⏱️ ${Math.ceil(timeLeft)} วิ`;
+      document.getElementById("hud-timer").classList.remove("urgent");
+      document.getElementById("time-fill").style.width = "100%";
       document.getElementById("question-text").textContent = `ข้อที่ ${currentIndex + 1}: ${item.q} ?`;
+
       const fb = document.getElementById("feedback-text");
-      fb.textContent = "เลือกคำตอบเพื่อให้น้องกระต่ายกระโดดพุ่งผ่านซุ้มประตู 3 มิติ!";
+      fb.textContent = "มีเวลาข้อละ 15 วินาที • ตอบถูกกระต่ายกระโดดดีใจมีพลุประกาย ตอบผิดหกล้มกลิ้ง!";
       fb.className = "text-xs sm:text-sm font-bold text-slate-600 mt-1";
 
       choiceBtns.forEach((btn, idx) => {
@@ -590,54 +666,76 @@
       });
     }
 
+    function advanceToNextQuestion() {
+      setTimeout(() => {
+        if (!gameStarted) return;
+        if (currentIndex + 1 < QUESTIONS.length) {
+          currentIndex++;
+          targetLaneX = 0;
+          actionState = "run";
+          lockedNext = false;
+          renderQuestionUI();
+        } else {
+          gameStarted = false;
+          document.getElementById("end-score").textContent = `${score} / ${QUESTIONS.length * 10}`;
+          document.getElementById("end-summary").textContent =
+            `ตอบถูก ${score / 10} จาก ${QUESTIONS.length} ข้อ สุดยอดมากครับ!`;
+          document.getElementById("end-modal").classList.add("active");
+          lockedNext = false;
+        }
+      }, 1450);
+    }
+
     function handleChoiceClick(idx) {
       if (lockedNext) return;
       lockedNext = true;
       const item = QUESTIONS[currentIndex];
       const fb = document.getElementById("feedback-text");
-
-      // ให้น้องกระต่ายพุ่งตัวและกระโดดข้ามด่าน 3D
-      targetLaneX = (idx - 1.5) * 0.65;
-      jumpTimer = 0.65;
-      boostTimer = 1.15;
+      targetLaneX = (idx - 1.5) * 0.7;
 
       if (idx === item.ans) {
         score += 10;
+        actionState = "cheer";
+        actionTimer = 1.15;
+        triggerFireworks();
         choiceBtns[idx].classList.add("correct");
-        fb.textContent = `ยอดเยี่ยม! ${item.tip}`;
+        fb.textContent = `🎉 เยี่ยมมาก! กระโดดดีใจพร้อมพลุประกาย — ${item.tip}`;
         fb.className = "text-xs sm:text-sm font-extrabold text-emerald-700 mt-1";
         playTone("correct");
       } else {
+        actionState = "tumble";
+        actionTimer = 1.15;
         choiceBtns[idx].classList.add("wrong");
         choiceBtns[item.ans].classList.add("correct");
-        fb.textContent = `ยังไม่ถูกนะ — ${item.tip}`;
+        fb.textContent = `💫 โอ๊ย! หกล้มกลิ้งเลย — ${item.tip}`;
         fb.className = "text-xs sm:text-sm font-extrabold text-rose-700 mt-1";
         playTone("wrong");
       }
 
       document.getElementById("hud-score").textContent = `คะแนน: ${score}`;
+      advanceToNextQuestion();
+    }
 
-      setTimeout(() => {
-        if (currentIndex + 1 < QUESTIONS.length) {
-          currentIndex++;
-          targetLaneX = 0;
-          gateGroup.position.z = -24;
-          lockedNext = false;
-          renderQuestionUI();
-        } else {
-          document.getElementById("end-score").textContent = `${score} / ${QUESTIONS.length * 10}`;
-          document.getElementById("end-summary").textContent =
-            `ตอบถูก ${score / 10} จาก ${QUESTIONS.length} ข้อ วิ่งเก่งมากครับ!`;
-          document.getElementById("end-modal").classList.add("active");
-          lockedNext = false;
-        }
-      }, 1250);
+    function handleTimeOut() {
+      if (lockedNext) return;
+      lockedNext = true;
+      const item = QUESTIONS[currentIndex];
+      const fb = document.getElementById("feedback-text");
+      actionState = "tumble";
+      actionTimer = 1.15;
+      choiceBtns[item.ans].classList.add("correct");
+      fb.textContent = `⏰ หมดเวลา 15 วินาที! เฉลย: ${item.tip}`;
+      fb.className = "text-xs sm:text-sm font-extrabold text-rose-700 mt-1";
+      playTone("wrong");
+      advanceToNextQuestion();
     }
 
     function restartGame() {
       currentIndex = 0;
       score = 0;
       lockedNext = false;
+      gameStarted = true;
+      actionState = "run";
       targetLaneX = 0;
       document.getElementById("end-modal").classList.remove("active");
       renderQuestionUI();
@@ -693,6 +791,8 @@
           });
           await mpCamera.start();
         }
+        gameStarted = true;
+        timeLeft = QUESTION_DURATION;
         document.getElementById("start-modal").classList.remove("active");
       } catch (err) {
         showStatus("ไม่สามารถเปิดกล้องได้: " + (err && err.message ? err.message : "กรุณาอนุญาตกล้อง หรือกดเล่นแบบ 3D เต็มจอ"));
@@ -704,6 +804,8 @@
       cameraActive = false;
       videoEl.style.display = "none";
       cursorEl.style.display = "none";
+      gameStarted = true;
+      timeLeft = QUESTION_DURATION;
       document.getElementById("start-modal").classList.remove("active");
     }
 
@@ -718,9 +820,7 @@
       cursorEl.style.top = `${y}px`;
       cursorEl.classList.toggle("pinching", pinching);
 
-      if (lockedNext ||
-          document.getElementById("start-modal").classList.contains("active") ||
-          document.getElementById("end-modal").classList.contains("active")) {
+      if (lockedNext || !gameStarted) {
         clearDwell();
         return;
       }
@@ -757,59 +857,95 @@
       }
     }
 
-    // ลูปแอนิเมชันวิ่ง 3 มิติ 60fps
     let lastTime = performance.now();
     function animate(now) {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      const currentSpeed = boostTimer > 0 ? runSpeed * 2.2 : runSpeed;
-      if (boostTimer > 0) boostTimer -= dt;
-
-      // เลื่อนแผ่นทางวิ่งและต้นไม้เข้าหาตัวเพื่อสร้างความรู้สึกวิ่งไปข้างหน้าเร็วๆ
-      for (const plank of planks) {
-        plank.position.z += currentSpeed * dt;
-        if (plank.position.z > 10) plank.position.z -= 42 * 2.5;
+      // อัปเดตเวลากด 15 วินาทีต่อข้อ
+      if (gameStarted && !lockedNext) {
+        timeLeft = Math.max(0, timeLeft - dt);
+        const secCeil = Math.ceil(timeLeft);
+        const timerEl = document.getElementById("hud-timer");
+        timerEl.textContent = `⏱️ ${secCeil} วิ`;
+        timerEl.classList.toggle("urgent", secCeil <= 4);
+        document.getElementById("time-fill").style.width = `${(timeLeft / QUESTION_DURATION) * 100}%`;
+        if (timeLeft <= 0) {
+          handleTimeOut();
+        }
       }
 
+      let speedFactor = 1.0;
+      if (actionState === "cheer" && actionTimer > 0) {
+        actionTimer -= dt;
+        speedFactor = 1.9;
+      } else if (actionState === "tumble" && actionTimer > 0) {
+        actionTimer -= dt;
+        speedFactor = 0.25;
+      } else if (actionTimer <= 0 && actionState !== "run") {
+        actionState = "run";
+      }
+
+      const stepSpeed = baseRunSpeed * speedFactor * dt;
+      for (const plank of planks) {
+        plank.position.z += stepSpeed;
+        if (plank.position.z > 10) plank.position.z -= 44 * 2.5;
+      }
       for (const tree of props3D) {
-        tree.position.z += currentSpeed * dt;
+        tree.position.z += stepSpeed;
         if (tree.position.z > 12) tree.position.z -= 28 * 4;
       }
 
-      for (const coin of coins) {
-        coin.rotation.z += 3.5 * dt;
-        coin.position.z += currentSpeed * dt;
-        if (coin.position.z > 10) coin.position.z -= 88;
+      // อัปเดตพลุประกายไฟ
+      for (const s of sparks) {
+        if (s.life > 0) {
+          s.life -= dt;
+          s.vel.y -= 9.5 * dt;
+          s.mesh.position.addScaledVector(s.vel, dt);
+          s.mesh.rotation.x += 7 * dt;
+          s.mesh.rotation.y += 7 * dt;
+          s.mesh.material.opacity = Math.max(0, s.life);
+          if (s.life <= 0) s.mesh.visible = false;
+        }
       }
 
-      if (gateGroup.position.z < -8) {
-        gateGroup.position.z += currentSpeed * 0.55 * dt;
-      } else if (boostTimer > 0) {
-        gateGroup.position.z += currentSpeed * 1.4 * dt;
-      }
-
-      // ท่าวิ่งซอยเท้า หูเด้ง และกระโดดของน้องกระต่าย 3D
-      const stride = now * (boostTimer > 0 ? 0.024 : 0.015);
+      // ท่าทางกระต่าย 3D: วิ่ง / กระโดดดีใจ / หกล้มกลิ้ง
       bunny.position.x += (targetLaneX - bunny.position.x) * Math.min(1, dt * 8);
+      const stride = now * (actionState === "cheer" ? 0.024 : 0.015);
 
-      let jumpY = Math.abs(Math.sin(stride)) * 0.22;
-      if (jumpTimer > 0) {
-        jumpTimer -= dt;
-        const progress = 1 - Math.max(0, jumpTimer / 0.65);
-        jumpY += Math.sin(progress * Math.PI) * 1.65;
-        bunny.rotation.x = Math.sin(progress * Math.PI * 2) * 0.25;
+      if (actionState === "cheer") {
+        const p = 1 - Math.max(0, actionTimer / 1.15);
+        bunny.position.y = 0.16 + Math.abs(Math.sin(p * Math.PI * 2)) * 1.9;
+        bunnyPivot.rotation.y = p * Math.PI * 2;
+        bunnyPivot.rotation.x = -0.15;
+        bunnyPivot.rotation.z = 0;
+        armL.rotation.x = -2.4;
+        armR.rotation.x = -2.4;
+        earL.rotation.z = -0.45;
+        earR.rotation.z = 0.45;
+      } else if (actionState === "tumble") {
+        const p = 1 - Math.max(0, actionTimer / 1.15);
+        bunny.position.y = 0.25 + Math.sin(p * Math.PI) * 0.45;
+        bunnyPivot.rotation.y = 0;
+        bunnyPivot.rotation.x = -p * Math.PI * 2.5; // หกล้มกลิ้งไปข้างหน้า
+        bunnyPivot.rotation.z = Math.sin(p * Math.PI * 3) * 0.35;
+        armL.rotation.x = 0.8;
+        armR.rotation.x = -0.8;
       } else {
-        bunny.rotation.x = 0.08;
+        bunny.position.y = 0.16 + Math.abs(Math.sin(stride)) * 0.24;
+        bunnyPivot.rotation.y = 0;
+        bunnyPivot.rotation.z = 0;
+        bunnyPivot.rotation.x = 0.08;
+        armL.rotation.x = Math.sin(stride) * 0.65;
+        armR.rotation.x = -Math.sin(stride) * 0.65;
+        earL.rotation.z = -0.14 - Math.sin(stride) * 0.12;
+        earR.rotation.z = 0.14 + Math.sin(stride) * 0.12;
       }
-      bunny.position.y = 0.14 + jumpY;
 
-      leftEar.rotation.x = -0.25 - Math.sin(stride) * 0.22;
-      rightEar.rotation.x = -0.25 + Math.sin(stride) * 0.22;
-      legFL.position.z = -0.35 + Math.sin(stride) * 0.28;
-      legFR.position.z = -0.35 - Math.sin(stride) * 0.28;
-      legBL.position.z = 0.35 - Math.sin(stride) * 0.28;
-      legBR.position.z = 0.35 + Math.sin(stride) * 0.28;
+      legL.position.z = 0.25 + Math.sin(stride) * 0.32;
+      legR.position.z = 0.25 - Math.sin(stride) * 0.32;
+      earL.rotation.x = -0.25 - Math.sin(stride) * 0.22;
+      earR.rotation.x = -0.25 + Math.sin(stride) * 0.22;
 
       renderer.render(scene, camera);
       requestAnimationFrame(animate);
