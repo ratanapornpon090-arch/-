@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ผจญภัยหุบเขายืมภาษา - เกมภาษาไทย ป.5</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; touch-action: none; font-family: 'Sarabun', 'Noto Sans Thai', sans-serif; background: #0f172a; }
+    #game-container { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #video-preview { position: absolute; right: 14px; bottom: 14px; width: 150px; height: 105px; object-fit: cover; border-radius: 14px; border: 2px solid rgba(255,255,255,0.4); transform: scaleX(-1); z-index: 20; display: none; background: #000; }
+    #hand-cursor { position: fixed; width: 26px; height: 26px; border-radius: 50%; background: rgba(249, 115, 22, 0.85); border: 3px solid #fff; box-shadow: 0 0 14px rgba(249, 115, 22, 0.9); pointer-events: none; transform: translate(-50%, -50%); z-index: 60; display: none; transition: transform 0.04s linear, background-color 0.15s; }
+    #hand-cursor.pinching { background: rgba(34, 197, 94, 0.95); transform: translate(-50%, -50%) scale(1.25); }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(4px); z-index: 40; display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.active { display: flex; }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD Top Bar -->
+    <div id="hud" class="fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+      <div class="flex items-center gap-2 bg-slate-900/80 text-white px-4 py-2 rounded-full border border-white/15 shadow-lg pointer-events-auto">
+        <span class="font-bold text-amber-300">🐰 ผจญภัยหุบเขายืมภาษา</span>
+        <span class="text-slate-400">|</span>
+        <span id="q-counter" class="text-sm font-semibold">ข้อ 1 / 40</span>
+      </div>
+      <div class="flex items-center gap-2 pointer-events-auto">
+        <div class="bg-slate-900/80 text-emerald-300 px-4 py-2 rounded-full border border-white/15 shadow-lg font-bold">
+          ⭐ คะแนน: <span id="score-val">0</span>
+        </div>
+        <button id="btn-sound" onclick="toggleSound()" class="bg-slate-900/80 hover:bg-slate-800 text-white px-3 py-2 rounded-full border border-white/15 shadow-lg text-sm font-semibold">
+          🔊 เสียง: เปิด
+        </button>
+      </div>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="fixed inset-0 z-30 flex items-center justify-center bg-gradient-to-b from-sky-900/90 via-slate-900/90 to-emerald-950/95 p-4">
+      <div class="max-w-lg w-full bg-white/95 text-slate-900 rounded-3xl p-6 md:p-8 shadow-2xl border border-white">
+        <div class="text-center mb-5">
+          <div class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full mb-2">
+            ภาษาไทย ชั้นประถมศึกษาปีที่ 5 • 40 คำถาม
+          </div>
+          <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900">🐰 ผจญภัยหุบเขายืมภาษา</h1>
+          <p class="text-slate-600 text-sm mt-1">ช่วยกระต่ายน้อยเดินทางข้ามหุบเขาและตอบคำถามเรื่องคำยืมภาษาต่างประเทศ</p>
+        </div>
+
+        <div class="bg-sky-50 border border-sky-200 rounded-2xl p-4 text-xs md:text-sm text-slate-700 space-y-1.5 mb-6">
+          <p><strong>🖐️ การควบคุมด้วยมือ (MediaPipe AR):</strong> ชี้ค้างที่ตัวเลือกประมาณ 1 วินาที หรือ <strong>จีบนิ้วโป้งกับนิ้วชี้</strong> เพื่อเลือกคำตอบ แล้วเลือก <strong>ยืนยันคำตอบ</strong></p>
+          <p><strong>🖱️ / 📱 การควบคุมสำรอง:</strong> ใช้เมาส์คลิกหรือใช้นิ้วแตะหน้าจอได้ทันทีแม้ไม่ได้เปิดกล้อง</p>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <button id="btn-start-cam" onclick="startWithCamera()" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold text-base shadow-lg transition active:scale-[0.99]">
+            🚀 เปิดกล้องและเริ่มผจญภัย!
+          </button>
+          <button id="btn-start-fallback" onclick="startWithoutCamera()" class="w-full py-3 px-5 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm shadow transition active:scale-[0.99]">
+            🖱️ เล่นด้วยเมาส์ / แตะหน้าจอ (ไม่ต้องใช้กล้อง)
+          </button>
+        </div>
+        <p id="cam-status-msg" class="text-center text-xs text-rose-600 font-medium mt-3 min-h-[1.25rem]"></p>
+      </div>
+    </div>
+
+    <!-- Question Modal -->
+    <div id="question-modal" class="modal-backdrop">
+      <div class="max-w-xl w-full bg-white text-slate-900 rounded-3xl p-5 md:p-6 shadow-2xl border-2 border-amber-300">
+        <div class="flex items-center justify-between mb-2">
+          <span id="modal-q-badge" class="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full">คำถามที่ 1 / 40</span>
+          <span id="modal-category" class="text-xs font-semibold text-slate-500">คำยืมภาษาต่างประเทศ</span>
+        </div>
+        <h2 id="modal-question" class="text-lg md:text-xl font-extrabold text-slate-900 leading-snug mb-4"></h2>
+
+        <div id="choices-container" class="grid grid-cols-1 gap-2.5 mb-4"></div>
+
+        <div id="explanation-box" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-sm text-slate-800 mb-4">
+          <div id="result-banner" class="font-extrabold mb-1"></div>
+          <p id="explanation-text" class="text-slate-700 leading-relaxed"></p>
+        </div>
+
+        <div class="flex items-center justify-end gap-3">
+          <button id="btn-confirm" onclick="confirmAnswer()" disabled class="px-5 py-2.5 rounded-xl bg-emerald-600 disabled:bg-slate-300 text-white font-bold text-sm shadow transition">
+            ✅ ยืนยันคำตอบ
+          </button>
+          <button id="btn-next" onclick="nextQuestion()" class="hidden px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow transition">
+            ➡️ เดินทางต่อ
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- End Screen -->
+    <div id="end-screen" class="modal-backdrop">
+      <div class="max-w-md w-full bg-white text-slate-900 rounded-3xl p-6 md:p-8 text-center shadow-2xl">
+        <div class="text-5xl mb-2">🏆</div>
+        <h2 class="text-2xl font-extrabold text-slate-900">พิชิตหุบเขายืมภาษาสำเร็จ!</h2>
+        <p class="text-slate-600 text-sm mt-1">กระต่ายน้อยเดินทางครบทั้ง 40 ด่านแล้ว</p>
+        <div class="my-5 bg-amber-50 border border-amber-200 rounded-2xl p-4">
+          <div class="text-xs text-amber-800 font-bold">คะแนนรวมทั้งหมด</div>
+          <div id="final-score" class="text-4xl font-black text-orange-600 mt-1">0 / 40</div>
+        </div>
+        <button onclick="restartGame()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold shadow-lg">
+          🔄 เล่นใหม่อีกครั้ง
+        </button>
+      </div>
+    </div>
+
+    <video id="video-preview" playsinline muted></video>
+    <div id="hand-cursor"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      { q: "คำว่า "คอมพิวเตอร์" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาบาลี-สันสกฤต", "ภาษาเขมร"], ans: 0, exp: ""คอมพิวเตอร์" (Computer) ทับศัพท์มาจากภาษาอังกฤษ ใช้เรียกเครื่องคำนวณและประมวลผลข้อมูล" },
+      { q: "คำว่า "ก๋วยเตี๋ยว" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาฝรั่งเศส", "ภาษาญี่ปุ่น"], ans: 0, exp: ""ก๋วยเตี๋ยว" เป็นคำยืมภาษาจีนฮกเกี้ยนที่เข้ามาพร้อมวัฒนธรรมอาหารในไทย" },
+      { q: "คำว่า "ฟุตบอล" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาญี่ปุ่น", "ภาษาอังกฤษ", "ภาษาจีน", "ภาษาชวา"], ans: 1, exp: ""ฟุตบอล" (Football) ทับศัพท์มาจากภาษาอังกฤษ" },
+      { q: "คำว่า "ซาลาเปา" จัดอยู่ในกลุ่มคำยืมภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาเขมร"], ans: 0, exp: ""ซาลาเปา" เป็นคำยืมภาษาจีนที่คุ้นเคยในชีวิตประจำวัน" },
+      { q: "คำว่า "อินเทอร์เน็ต" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาอังกฤษ", "ภาษาเขมร"], ans: 2, exp: ""อินเทอร์เน็ต" (Internet) ทับศัพท์มาจากภาษาอังกฤษ" },
+      { q: "คำว่า "เต้าหู้" มีที่มาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาสันสกฤต", "ภาษาฝรั่งเศส"], ans: 0, exp: ""เต้าหู้" มาจากภาษาจีน หมายถึง ของหมักหรืออาหารที่ทำจากถั่วเหลือง" },
+      { q: "คำว่า "เทนนิส" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาญี่ปุ่น"], ans: 1, exp: ""เทนนิส" (Tennis) เป็นคำทับศัพท์ภาษาอังกฤษเกี่ยวกับกีฬา" },
+      { q: "คำว่า "เกี๊ยว" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาบาลี", "ภาษาสันสกฤต"], ans: 1, exp: ""เกี๊ยว" เป็นคำยืมภาษาจีนที่เป็นชื่ออาหาร" },
+      { q: "คำว่า "เมาส์" ในความหมายอุปกรณ์คอมพิวเตอร์ มาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาอังกฤษ", "ภาษาเขมร"], ans: 2, exp: ""เมาส์" (Mouse) ทับศัพท์มาจากภาษาอังกฤษ" },
+      { q: "คำว่า "พะโล้" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาเขมร"], ans: 0, exp: ""พะโล้" มาจากภาษาจีน เป็นชื่ออาหารต้มเครื่องเทศ" },
+      { q: "คำว่า "แบดมินตัน" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาจีนแต้จิ๋ว"], ans: 1, exp: ""แบดมินตัน" (Badminton) ทับศัพท์มาจากภาษาอังกฤษ" },
+      { q: "คำว่า "เฉาก๊วย" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาบาลี", "ภาษาญี่ปุ่น"], ans: 1, exp: ""เฉาก๊วย" เป็นคำยืมภาษาจีนที่เป็นชื่อขนมหวาน" },
+      { q: "คำว่า "แท็บเล็ต" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาสันสกฤต", "ภาษาจีน"], ans: 1, exp: ""แท็บเล็ต" (Tablet) ทับศัพท์มาจากภาษาอังกฤษ" },
+      { q: "คำว่า "บะหมี่" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาสันสกฤต"], ans: 0, exp: ""บะหมี่" เป็นคำยืมภาษาจีน" },
+      { q: "คำว่า "วอลเลย์บอล" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเขมร"], ans: 1, exp: ""วอลเลย์บอล" (Volleyball) ทับศัพท์มาจากภาษาอังกฤษ" },
+      { q: "คำว่า "แปะก๊วย" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาบาลี", "ภาษาสันสกฤต"], ans: 1, exp: ""แปะก๊วย" เป็นคำยืมภาษาจีน" },
+      { q: "คำว่า "สมาร์ตโฟน" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาจีน"], ans: 1, exp: ""สมาร์ตโฟน" (Smartphone) ทับศัพท์มาจากภาษาอังกฤษ" },
+      { q: "คำว่า "ฮะเก๋า" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาสันสกฤต"], ans: 0, exp: ""ฮะเก๋า" เป็นคำยืมภาษาจีน" },
+      { q: "คำว่า "กอล์ฟ" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาญี่ปุ่น"], ans: 1, exp: ""กอล์ฟ" (Golf) ทับศัพท์มาจากภาษาอังกฤษ" },
+      { q: "คำว่า "ตังค์" ในภาษาพูด แปลว่าเงิน มาจากภาษาใด?", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาบาลี", "ภาษาสันสกฤต"], ans: 1, exp: ""ตังค์" มาจากภาษาจีน หมายถึง เงินเหรียญหรือเงิน" },
+      { q: "คำว่า "โปรเจกต์" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาจีน"], ans: 1, exp: ""โปรเจกต์" (Project) ทับศัพท์มาจากภาษาอังกฤษ" },
+      { q: "คำว่า "เซียมซี" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาสันสกฤต"], ans: 0, exp: ""เซียมซี" เป็นคำยืมภาษาจีน" },
+      { q: "คำว่า "บาสเกตบอล" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเขมร"], ans: 1, exp: ""บาสเกตบอล" (Basketball) ทับศัพท์มาจากภาษาอังกฤษ" },
+      { q: "คำว่า "ห้าง" ในคำว่า ห้างสรรพสินค้า มาจากภาษาใด?", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาบาลี", "ภาษาสันสกฤต"], ans: 1, exp: ""ห้าง" มาจากภาษาจีน หมายถึง สถานที่ค้าขายหรือบริษัท" },
+      { q: "คำว่า "เว็บไซต์" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาจีน"], ans: 1, exp: ""เว็บไซต์" (Website) ทับศัพท์มาจากภาษาอังกฤษ" },
+      { q: "คำว่า "จับเลี้ยง" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาสันสกฤต"], ans: 0, exp: ""จับเลี้ยง" เป็นคำยืมภาษาจีน แปลว่า สิบอย่าง (เครื่องยาสมุนไพรจีน)" },
+      { q: "คำว่า "ปิงปอง" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาญี่ปุ่น"], ans: 1, exp: ""ปิงปอง" (Ping-pong) เป็นคำทับศัพท์ภาษาอังกฤษ" },
+      { q: "คำว่า "เก้าอี้" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาบาลี", "ภาษาสันสกฤต"], ans: 1, exp: ""เก้าอี้" มาจากภาษาจีน" },
+      { q: "คำว่า "แอปพลิเคชัน" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาจีน"], ans: 1, exp: ""แอปพลิเคชัน" (Application) ทับศัพท์มาจากภาษาอังกฤษ" },
+      { q: "คำว่า "บ๊วย" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาสันสกฤต"], ans: 0, exp: ""บ๊วย" เป็นคำยืมภาษาจีน" },
+      { q: "คำว่า "ไมโครโฟน" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเขมร"], ans: 1, exp: ""ไมโครโฟน" (Microphone) ทับศัพท์มาจากภาษาอังกฤษ" },
+      { q: "คำว่า "ตะหลิว" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาบาลี", "ภาษาสันสกฤต"], ans: 1, exp: ""ตะหลิว" เป็นคำยืมภาษาจีน" },
+      { q: "คำว่า "สแกน" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาจีน"], ans: 1, exp: ""สแกน" (Scan) ทับศัพท์มาจากภาษาอังกฤษ" },
+      { q: "คำว่า "ก๋วยจั๊บ" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาสันสกฤต"], ans: 0, exp: ""ก๋วยจั๊บ" เป็นคำยืมภาษาจีน" },
+      { q: "คำว่า "คอนเสิร์ต" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาญี่ปุ่น"], ans: 1, exp: ""คอนเสิร์ต" (Concert) ทับศัพท์มาจากภาษาอังกฤษ" },
+      { q: "คำว่า "ฮวงจุ้ย" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาบาลี", "ภาษาสันสกฤต"], ans: 1, exp: ""ฮวงจุ้ย" เป็นคำยืมภาษาจีน" },
+      { q: "คำว่า "ชาร์ตแบต" มีคำว่า "ชาร์ต" มาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาจีน"], ans: 1, exp: ""ชาร์ต" (Charge) มาจากภาษาอังกฤษ" },
+      { q: "คำว่า "คะน้า" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาบาลี", "ภาษาสันสกฤต"], ans: 0, exp: ""คะน้า" เป็นคำยืมภาษาจีน" },
+      { q: "คำว่า "ดีไซน์" เป็นคำยืมมาจากภาษาใด?", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเขมร"], ans: 1, exp: ""ดีไซน์" (Design) ทับศัพท์มาจากภาษาอังกฤษ" },
+      { q: "ข้อใดเป็นคำยืมภาษาจีนทั้งหมด?", choices: ["ก๋วยเตี๋ยว เต้าหู้ เก้าอี้", "คอมพิวเตอร์ เทนนิส เมาส์", "ฟุตบอล แบดมินตัน กอล์ฟ", "อินเทอร์เน็ต เว็บไซต์ สแกน"], ans: 0, exp: ""ก๋วยเตี๋ยว เต้าหู้ เก้าอี้" ล้วนเป็นคำยืมภาษาจีน ส่วนตัวเลือกอื่นเป็นคำยืมภาษาอังกฤษ" }
+    ];
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const cursorEl = document.getElementById('hand-cursor');
+    const videoEl = document.getElementById('video-preview');
+
+    let state = {
+      phase: 'start', // 'start' | 'walking' | 'question' | 'ended'
+      qIndex: 0,
+      score: 0,
+      selectedChoice: null,
+      answered: false,
+      rabbitX: 0.18,
+      walkStartTime: 0,
+      walkDuration: 2000,
+      scrollOffset: 0,
+      soundOn: true,
+      cameraEnabled: false
+    };
+
+    let audioCtx = null;
+    function playTone(freq, type = 'sine', duration = 0.14) {
+      if (!state.soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      state.soundOn = !state.soundOn;
+      document.getElementById('btn-sound').textContent = state.soundOn ? '🔊 เสียง: เปิด' : '🔇 เสียง: ปิด';
+    }
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function startWithoutCamera() {
+      state.cameraEnabled = false;
+      videoEl.style.display = 'none';
+      cursorEl.style.display = 'none';
+      document.getElementById('start-screen').style.display = 'none';
+      beginWalking();
+    }
+
+    async function startWithCamera() {
+      const statusMsg = document.getElementById('cam-status-msg');
+      statusMsg.textContent = 'กำลังขอสิทธิ์และเปิดกล้อง...';
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('เบราว์เซอร์นี้ไม่รองรับการเข้าถึงกล้องในบริบทปัจจุบัน');
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        videoEl.srcObject = stream;
+        await videoEl.play();
+        videoEl.style.display = 'block';
+        cursorEl.style.display = 'block';
+        state.cameraEnabled = true;
+
+        const hands = new Hands({
+          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+        hands.setOptions({
+          maxNumHands: 1,
+          modelComplexity: 1,
+          minDetectionConfidence: 0.6,
+          minTrackingConfidence: 0.6
+        });
+        hands.onResults(onHandResults);
+
+        const cam = new Camera(videoEl, {
+          onFrame: async () => {
+            if (videoEl.readyState >= 2) {
+              await hands.send({ image: videoEl });
+            }
+          },
+          width: 640,
+          height: 480
+        });
+        await cam.start();
+
+        statusMsg.textContent = '';
+        document.getElementById('start-screen').style.display = 'none';
+        beginWalking();
+      } catch (err) {
+        statusMsg.textContent = 'ไม่สามารถเปิดกล้องได้ในหน้านี้ (' + (err.message || 'สิทธิ์ถูกจำกัด') + ') — กดปุ่มเล่นด้วยเมาส์/แตะหน้าจอได้ทันทีครับ';
+      }
+    }
+
+    let hoverTarget = null;
+    let hoverStart = 0;
+    let lastPinchTime = 0;
+
+    function onHandResults(results) {
+      if (!state.cameraEnabled) return;
+      if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
+        cursorEl.style.display = 'none';
+        hoverTarget = null;
+        return;
+      }
+      const lm = results.multiHandLandmarks[0];
+      const indexTip = lm[8];
+      const thumbTip = lm[4];
+
+      const x = (1 - indexTip.x) * window.innerWidth;
+      const y = indexTip.y * window.innerHeight;
+
+      cursorEl.style.display = 'block';
+      cursorEl.style.left = x + 'px';
+      cursorEl.style.top = y + 'px';
+
+      const dx = (indexTip.x - thumbTip.x);
+      const dy = (indexTip.y - thumbTip.y);
+      const dist = Math.hypot(dx, dy);
+      const isPinch = dist < 0.065;
+      cursorEl.classList.toggle('pinching', isPinch);
+
+      const el = document.elementFromPoint(x, y);
+      const interactive = el ? el.closest('button:not(:disabled)') : null;
+
+      if (interactive) {
+        if (hoverTarget !== interactive) {
+          hoverTarget = interactive;
+          hoverStart = performance.now();
+        } else if (performance.now() - hoverStart > 1000) {
+          hoverStart = performance.now() + 999999;
+          interactive.click();
+          playTone(660, 'triangle', 0.12);
+        }
+      } else {
+        hoverTarget = null;
+      }
+
+      if (isPinch && interactive && performance.now() - lastPinchTime > 650) {
+        lastPinchTime = performance.now();
+        interactive.click();
+        playTone(740, 'sine', 0.12);
+      }
+    }
+
+    function beginWalking() {
+      if (state.qIndex >= QUESTIONS.length) {
+        showEndScreen();
+        return;
+      }
+      state.phase = 'walking';
+      state.walkStartTime = performance.now();
+      updateHud();
+    }
+
+    function openQuestionModal() {
+      state.phase = 'question';
+      state.selectedChoice = null;
+      state.answered = false;
+
+      const qObj = QUESTIONS[state.qIndex];
+      document.getElementById('modal-q-badge').textContent = `คำถามที่ ${state.qIndex + 1} / ${QUESTIONS.length}`;
+      document.getElementById('modal-question').textContent = qObj.q;
+      document.getElementById('explanation-box').classList.add('hidden');
+      document.getElementById('btn-next').classList.add('hidden');
+      const btnConfirm = document.getElementById('btn-confirm');
+      btnConfirm.classList.remove('hidden');
+      btnConfirm.disabled = true;
+
+      const container = document.getElementById('choices-container');
+      container.innerHTML = '';
+      const labels = ['ก', 'ข', 'ค', 'ง'];
+      qObj.choices.forEach((choiceText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'choice-btn w-full text-left px-4 py-3 rounded-2xl border-2 border-slate-200 hover:border-amber-400 bg-slate-50 font-semibold text-sm md:text-base transition flex items-center gap-3';
+        btn.innerHTML = `<span class="w-7 h-7 rounded-full bg-amber-100 text-amber-800 font-extrabold flex items-center justify-center shrink-0">${labels[idx]}</span><span>${choiceText}</span>`;
+        btn.onclick = () => selectChoice(idx);
+        container.appendChild(btn);
+      });
+
+      document.getElementById('question-modal').classList.add('active');
+    }
+
+    function selectChoice(idx) {
+      if (state.answered) return;
+      state.selectedChoice = idx;
+      playTone(520, 'sine', 0.08);
+      const btns = document.querySelectorAll('.choice-btn');
+      btns.forEach((b, i) => {
+        b.classList.remove('border-amber-500', 'bg-amber-50', 'ring-2', 'ring-amber-300');
+        if (i === idx) {
+          b.classList.add('border-amber-500', 'bg-amber-50', 'ring-2', 'ring-amber-300');
+        }
+      });
+      document.getElementById('btn-confirm').disabled = false;
+    }
+
+    function confirmAnswer() {
+      if (state.selectedChoice === null || state.answered) return;
+      state.answered = true;
+      const qObj = QUESTIONS[state.qIndex];
+      const isCorrect = state.selectedChoice === qObj.ans;
+
+      if (isCorrect) {
+        state.score += 1;
+        playTone(784, 'triangle', 0.18);
+      } else {
+        playTone(240, 'sawtooth', 0.2);
+      }
+
+      const btns = document.querySelectorAll('.choice-btn');
+      btns.forEach((b, i) => {
+        b.disabled = true;
+        if (i === qObj.ans) {
+          b.classList.remove('border-slate-200', 'bg-slate-50');
+          b.classList.add('border-emerald-500', 'bg-emerald-100', 'text-emerald-950');
+        } else if (i === state.selectedChoice && !isCorrect) {
+          b.classList.remove('border-slate-200', 'bg-slate-50');
+          b.classList.add('border-rose-500', 'bg-rose-100', 'text-rose-950');
+        }
+      });
+
+      const expBox = document.getElementById('explanation-box');
+      const banner = document.getElementById('result-banner');
+      const expText = document.getElementById('explanation-text');
+      expBox.classList.remove('hidden');
+      banner.textContent = isCorrect ? '🎉 ยอดเยี่ยม! ตอบถูกต้องครับ' : '💡 ยังไม่ถูกนะ ลองดูคำอธิบายกัน';
+      banner.className = isCorrect ? 'font-extrabold mb-1 text-emerald-700' : 'font-extrabold mb-1 text-rose-700';
+      expText.textContent = qObj.exp;
+
+      document.getElementById('btn-confirm').classList.add('hidden');
+      document.getElementById('btn-next').classList.remove('hidden');
+      updateHud();
+    }
+
+    function nextQuestion() {
+      document.getElementById('question-modal').classList.remove('active');
+      state.qIndex += 1;
+      if (state.qIndex >= QUESTIONS.length) {
+        showEndScreen();
+      } else {
+        beginWalking();
+      }
+    }
+
+    function showEndScreen() {
+      state.phase = 'ended';
+      document.getElementById('final-score').textContent = `${state.score} / ${QUESTIONS.length}`;
+      document.getElementById('end-screen').classList.add('active');
+    }
+
+    function restartGame() {
+      state.qIndex = 0;
+      state.score = 0;
+      document.getElementById('end-screen').classList.remove('active');
+      updateHud();
+      beginWalking();
+    }
+
+    function updateHud() {
+      const shownQ = Math.min(state.qIndex + 1, QUESTIONS.length);
+      document.getElementById('q-counter').textContent = `ข้อ ${shownQ} / ${QUESTIONS.length}`;
+      document.getElementById('score-val').textContent = state.score;
+    }
+
+    function render(now) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const groundY = h * 0.76;
+
+      // Sky gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+      skyGrad.addColorStop(0, '#38bdf8');
+      skyGrad.addColorStop(1, '#bae6fd');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, groundY);
+
+      if (state.phase === 'walking') {
+        const elapsed = now - state.walkStartTime;
+        const progress = Math.min(elapsed / state.walkDuration, 1);
+        state.scrollOffset += 5.5;
+        if (progress >= 1) {
+          openQuestionModal();
+        }
+      }
+
+      // Distant hills
+      ctx.fillStyle = '#86efac';
+      for (let i = -1; i < 6; i++) {
+        const hx = ((i * 280 - state.scrollOffset * 0.25) % (w + 400)) + 140;
+        ctx.beginPath();
+        ctx.arc(hx, groundY, 150, Math.PI, 0);
+        ctx.fill();
+      }
+
+      // Ground
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(0, groundY, w, h - groundY);
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(0, groundY, w, 10);
+
+      // Path markers
+      ctx.fillStyle = '#fef08a';
+      for (let i = -1; i < 12; i++) {
+        const px = ((i * 120 - state.scrollOffset) % (w + 160));
+        ctx.fillRect(px, groundY + 26, 56, 8);
+      }
+
+      // Rabbit character
+      const hop = state.phase === 'walking' ? Math.abs(Math.sin(now * 0.012)) * 18 : 0;
+      const rx = w * state.rabbitX;
+      const ry = groundY - hop;
+
+      ctx.save();
+      ctx.translate(rx, ry);
+      // Ears
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(-9, -46, 6, 18, -0.1, 0, Math.PI * 2);
+      ctx.ellipse(7, -46, 6, 18, 0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Body
+      ctx.beginPath();
+      ctx.ellipse(0, -18, 22, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Eye & cheek
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(8, -22, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fda4af';
+      ctx.beginPath();
+      ctx.arc(4, -15, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      requestAnimationFrame(render);
+    }
+
+    updateHud();
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
