@@ -163,4 +163,660 @@
       border-color: #14532d;
     }
     .choice-btn.wrong {
-      background: #dc2
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #7f1d1d;
+    }
+    .dwell-bar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: rgba(14, 165, 233, 0.28);
+      pointer-events: none;
+    }
+
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+    .overlay-backdrop.active { display: flex; }
+    .card-panel {
+      width: 100%;
+      max-width: 540px;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 26px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+      border: 3px solid #bae6fd;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="three-canvas"></canvas>
+    <video id="video-preview" playsinline muted></video>
+    <div id="hand-cursor"></div>
+
+    <!-- แถบข้อมูลด้านบน -->
+    <div class="hud-bar">
+      <div class="hud-pill" id="hud-progress">🐰 Loanword Valley 3D | ข้อ 1 / 40</div>
+      <div class="flex items-center gap-2">
+        <div class="hud-pill" id="hud-score">คะแนน: 0</div>
+        <button class="hud-btn" id="btn-sound" onclick="toggleSound()">เสียง: เปิด</button>
+        <button class="hud-btn" id="btn-home" onclick="showStartModal()">หน้าหลัก</button>
+      </div>
+    </div>
+
+    <!-- กล่องคำถามและปุ่มตัวเลือก -->
+    <div id="quiz-hud">
+      <div class="question-card">
+        <div id="question-text" class="text-lg sm:text-xl font-extrabold text-slate-900">
+          ข้อที่ 1: คำว่า 'ฟุตบอล' ยืมมาจากภาษาใด ?
+        </div>
+        <div id="feedback-text" class="text-xs sm:text-sm font-bold text-slate-600 mt-1">
+          แตะคำตอบที่ถูกต้อง น้องกระต่ายจะกระโดดพุ่งผ่านด่าน!
+        </div>
+      </div>
+
+      <div class="choices-grid" id="choices-grid">
+        <button class="choice-btn" data-idx="0" onclick="handleChoiceClick(0)"><div class="dwell-bar"></div><span></span></button>
+        <button class="choice-btn" data-idx="1" onclick="handleChoiceClick(1)"><div class="dwell-bar"></div><span></span></button>
+        <button class="choice-btn" data-idx="2" onclick="handleChoiceClick(2)"><div class="dwell-bar"></div><span></span></button>
+        <button class="choice-btn" data-idx="3" onclick="handleChoiceClick(3)"><div class="dwell-bar"></div><span></span></button>
+      </div>
+    </div>
+
+    <!-- หน้าจอเริ่มต้น -->
+    <div id="start-modal" class="overlay-backdrop active">
+      <div class="card-panel text-center">
+        <div class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-3.5 py-1 rounded-full mb-2">
+          ภาษาไทย ป.5 • โลก 3 มิติเต็มรูปแบบ • 40 คำถาม
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-1">
+          🐰 ผจญภัยหุบเขายืมภาษา 3D
+        </h1>
+        <p class="text-slate-600 text-sm mb-4">
+          วิ่งตะลุยหุบเขา 3 มิติกับน้องกระต่าย ตอบคำถามคำยืมภาษาต่างประเทศให้ถูกต้องเพื่อพุ่งข้ามด่าน!
+        </p>
+
+        <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 text-left text-xs sm:text-sm text-slate-700 space-y-1.5 mb-5">
+          <div><strong>✋ โหมดกล้อง AR:</strong> ชี้ค้างที่ป้ายคำตอบ 0.9 วินาที หรือจีบนิ้วโป้งกับนิ้วชี้เพื่อตอบทันที</div>
+          <div><strong>🖱️ / 📱 โหมดปกติ:</strong> คลิกหรือแตะคำตอบได้เลย น้องกระต่ายจะวิ่งและกระโดดโชว์แบบ 3 มิติ</div>
+        </div>
+
+        <div id="status-message" class="hidden mb-4 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200"></div>
+
+        <div class="space-y-2.5">
+          <button
+            type="button"
+            onclick="startWithCamera()"
+            class="w-full py-3.5 px-5 rounded-2xl font-bold text-white bg-orange-500 hover:bg-orange-600 active:scale-[0.99] transition shadow-lg shadow-orange-500/25 cursor-pointer"
+          >
+            🚀 เปิดกล้องและเริ่มวิ่ง 3D!
+          </button>
+          <button
+            type="button"
+            onclick="startWithoutCamera()"
+            class="w-full py-3 px-5 rounded-2xl font-bold text-white bg-slate-800 hover:bg-slate-900 active:scale-[0.99] transition cursor-pointer"
+          >
+            🎮 เล่นด้วยเมาส์ / แตะหน้าจอ (3D เต็มจอ)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- หน้าจอสรุปผล -->
+    <div id="end-modal" class="overlay-backdrop">
+      <div class="card-panel text-center">
+        <div class="text-4xl mb-2">🏆</div>
+        <h2 class="text-2xl font-extrabold text-slate-900 mb-1">พิชิตหุบเขายืมภาษา 3D สำเร็จ!</h2>
+        <p class="text-slate-600 text-sm mb-4" id="end-summary">คุณทำคะแนนได้อย่างยอดเยี่ยม</p>
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-5">
+          <div class="text-xs text-amber-800 font-semibold">คะแนนรวมทั้งหมด</div>
+          <div class="text-3xl font-extrabold text-amber-600" id="end-score">0 / 400</div>
+        </div>
+        <button
+          type="button"
+          onclick="restartGame()"
+          class="w-full py-3.5 px-5 rounded-2xl font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition cursor-pointer"
+        >
+          🔄 วิ่งผจญภัยใหม่อีกครั้ง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      { q: "คำว่า 'ฟุตบอล' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาบาลี-สันสกฤต"], ans: 0, tip: "ฟุตบอล (Football) มาจากภาษาอังกฤษ" },
+      { q: "คำว่า 'ก๋วยเตี๋ยว' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาเขมร", "ภาษาชวา"], ans: 1, tip: "ก๋วยเตี๋ยว เป็นคำยืมภาษาจีน" },
+      { q: "คำว่า 'ซาโยนาระ' ยืมมาจากภาษาใด", choices: ["ภาษาญี่ปุ่น", "ภาษาเกาหลี", "ภาษาจีน", "ภาษาฝรั่งเศส"], ans: 0, tip: "ซาโยนาระ (さようなら) แปลว่า ลาก่อน ในภาษาญี่ปุ่น" },
+      { q: "คำว่า 'บัลเลต์' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาฝรั่งเศส", "ภาษาญี่ปุ่น", "ภาษาบาลี"], ans: 1, tip: "บัลเลต์ (Ballet) เป็นคำยืมภาษาฝรั่งเศส" },
+      { q: "คำว่า 'กิมจิ' ยืมมาจากภาษาใด", choices: ["ภาษาเกาหลี", "ภาษาจีน", "ภาษาอังกฤษ", "ภาษาชวา"], ans: 0, tip: "กิมจิ เป็นอาหารและคำยืมภาษาเกาหลี" },
+      { q: "คำว่า 'ซอส' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาสันสกฤต"], ans: 0, tip: "ซอส (Sauce) ยืมมาจากภาษาอังกฤษ" },
+      { q: "คำว่า 'เต้าหู้' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาชวา"], ans: 1, tip: "เต้าหู้ เป็นคำยืมภาษาจีน" },
+      { q: "คำว่า 'ซูชิ' ยืมมาจากภาษาใด", choices: ["ภาษาญี่ปุ่น", "ภาษาจีน", "ภาษาอังกฤษ", "ภาษาฝรั่งเศส"], ans: 0, tip: "ซูชิ เป็นคำยืมภาษาญี่ปุ่น" },
+      { q: "คำว่า 'กางเกง' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาบาลี"], ans: 1, tip: "กางเกง เป็นคำยืมภาษาจีน" },
+      { q: "คำว่า 'คอมพิวเตอร์' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "คอมพิวเตอร์ (Computer) มาจากภาษาอังกฤษ" },
+      { q: "คำว่า 'คาเฟ่' ยืมมาจากภาษาใด", choices: ["ภาษาฝรั่งเศส", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 0, tip: "คาเฟ่ (Café) มาจากภาษาฝรั่งเศส" },
+      { q: "คำว่า 'คาราเต้' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาจีน", "ภาษาชวา"], ans: 1, tip: "คาราเต้ เป็นศิลปะป้องกันตัวและคำยืมภาษาญี่ปุ่น" },
+      { q: "คำว่า 'เกี๊ยว' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาฝรั่งเศส"], ans: 1, tip: "เกี๊ยว เป็นคำยืมภาษาจีน" },
+      { q: "คำว่า 'อินเทอร์เน็ต' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "อินเทอร์เน็ต (Internet) มาจากภาษาอังกฤษ" },
+      { q: "คำว่า 'โอเปร่า' ยืมมาจากภาษาใด", choices: ["ภาษาอิตาลี/ยุโรป", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 0, tip: "โอเปร่า เป็นคำยืมจากภาษาต่างประเทศตะวันตก" },
+      { q: "คำว่า 'ราเม็ง' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาจีน", "ภาษาฝรั่งเศส"], ans: 1, tip: "ราเม็ง เป็นคำยืมภาษาญี่ปุ่น" },
+      { q: "คำว่า 'แปะ' ในความหมายว่าติด ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "แปะ เป็นคำยืมภาษาจีน" },
+      { q: "คำว่า 'เทนนิส' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "เทนนิส (Tennis) มาจากภาษาอังกฤษ" },
+      { q: "คำว่า 'อาริงาโตะ' แปลว่าขอบคุณ ยืมมาจากภาษาใด", choices: ["ภาษาญี่ปุ่น", "ภาษาจีน", "ภาษาอังกฤษ", "ภาษาฝรั่งเศส"], ans: 0, tip: "อาริงาโตะ (ありがとう) เป็นภาษาญี่ปุ่น" },
+      { q: "คำว่า 'กุหลาบ' ยืมมาจากภาษาใด", choices: ["ภาษาเปอร์เซีย", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 0, tip: "กุหลาบ เป็นคำยืมจากภาษาเปอร์เซีย" },
+      { q: "คำว่า 'พะโล้' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาฝรั่งเศส"], ans: 1, tip: "พะโล้ เป็นคำยืมภาษาจีน" },
+      { q: "คำว่า 'แท็กซี่' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "แท็กซี่ (Taxi) มาจากภาษาอังกฤษ" },
+      { q: "คำว่า 'บอนไซ' ยืมมาจากภาษาใด", choices: ["ภาษาญี่ปุ่น", "ภาษาจีน", "ภาษาอังกฤษ", "ภาษาฝรั่งเศส"], ans: 0, tip: "บอนไซ เป็นคำยืมภาษาญี่ปุ่น" },
+      { q: "คำว่า 'เจ๊' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "เจ๊ เป็นคำเรียกพี่สาวในภาษาจีน" },
+      { q: "คำว่า 'สเก็ต' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "สเก็ต (Skate) มาจากภาษาอังกฤษ" },
+      { q: "คำว่า 'ฮันบก' ยืมมาจากภาษาใด", choices: ["ภาษาเกาหลี", "ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น"], ans: 0, tip: "ฮันบก คือชุดประจำชาติเกาหลี" },
+      { q: "คำว่า 'ตึก' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาฝรั่งเศส"], ans: 1, tip: "ตึก เป็นคำยืมภาษาจีน" },
+      { q: "คำว่า 'แบดมินตัน' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "แบดมินตัน (Badminton) มาจากภาษาอังกฤษ" },
+      { q: "คำว่า 'มังงะ' ยืมมาจากภาษาใด", choices: ["ภาษาญี่ปุ่น", "ภาษาจีน", "ภาษาอังกฤษ", "ภาษาฝรั่งเศส"], ans: 0, tip: "มังงะ คือการ์ตูนญี่ปุ่น" },
+      { q: "คำว่า 'ห้าง' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "ห้าง เป็นคำยืมภาษาจีน" },
+      { q: "คำว่า 'ช็อกโกแลต' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "ช็อกโกแลต (Chocolate) มาจากภาษาอังกฤษ" },
+      { q: "คำว่า 'วอลเลย์บอล' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "วอลเลย์บอล (Volleyball) มาจากภาษาอังกฤษ" },
+      { q: "คำว่า 'จาน' ในความหมายภาชนะ ยืมมาจากภาษาใด", choices: ["ภาษาเปอร์เซีย/ชวา", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 0, tip: "จาน เป็นคำยืมภาษาต่างประเทศ" },
+      { q: "คำว่า 'เค้ก' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "เค้ก (Cake) มาจากภาษาอังกฤษ" },
+      { q: "คำว่า 'ยูโด' ยืมมาจากภาษาใด", choices: ["ภาษาญี่ปุ่น", "ภาษาจีน", "ภาษาอังกฤษ", "ภาษาฝรั่งเศส"], ans: 0, tip: "ยูโด เป็นศิลปะการต่อสู้ของญี่ปุ่น" },
+      { q: "คำว่า 'เก้าอี้' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "เก้าอี้ เป็นคำยืมภาษาจีน" },
+      { q: "คำว่า 'ไมโครโฟน' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "ไมโครโฟน (Microphone) มาจากภาษาอังกฤษ" },
+      { q: "คำว่า 'ซากุระ' ยืมมาจากภาษาใด", choices: ["ภาษาญี่ปุ่น", "ภาษาจีน", "ภาษาอังกฤษ", "ภาษาเกาหลี"], ans: 0, tip: "ซากุระ เป็นชื่อดอกไม้ในภาษาญี่ปุ่น" },
+      { q: "คำว่า 'โต๊ะ' ยืมมาจากภาษาใด", choices: ["ภาษาอังกฤษ", "ภาษาจีน", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "โต๊ะ เป็นคำยืมภาษาจีน" },
+      { q: "คำว่า 'ซุปเปอร์มาร์เก็ต' ยืมมาจากภาษาใด", choices: ["ภาษาจีน", "ภาษาอังกฤษ", "ภาษาญี่ปุ่น", "ภาษาเกาหลี"], ans: 1, tip: "ซุปเปอร์มาร์เก็ต (Supermarket) มาจากภาษาอังกฤษ" }
+    ];
+
+    let currentIndex = 0;
+    let score = 0;
+    let lockedNext = false;
+    let soundEnabled = true;
+    let cameraActive = false;
+    let mpCamera = null;
+    let mpHands = null;
+
+    let hoveredIdx = null;
+    let hoverStart = 0;
+    let wasPinching = false;
+
+    const videoEl = document.getElementById("video-preview");
+    const cursorEl = document.getElementById("hand-cursor");
+    const statusMsgEl = document.getElementById("status-message");
+    const choiceBtns = Array.from(document.querySelectorAll(".choice-btn"));
+
+    // === ตั้งค่าฉาก 3 มิติด้วย Three.js ===
+    const canvas = document.getElementById("three-canvas");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x7dd3fc);
+    scene.fog = new THREE.Fog(0xbae6fd, 18, 78);
+
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 140);
+    camera.position.set(0, 4.4, 8.2);
+    camera.lookAt(0, 1.3, -6);
+
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x4ade80, 0.95);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.9);
+    dirLight.position.set(12, 20, 10);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    // พื้นหญ้าหุบเขาและเส้นทางวิ่ง 3D
+    const grassGeo = new THREE.PlaneGeometry(160, 220);
+    const grassMat = new THREE.MeshLambertMaterial({ color: 0x4ade80 });
+    const grassMesh = new THREE.Mesh(grassGeo, grassMat);
+    grassMesh.rotation.x = -Math.PI / 2;
+    grassMesh.position.z = -60;
+    scene.add(grassMesh);
+
+    const pathGroup = new THREE.Group();
+    scene.add(pathGroup);
+    const planks = [];
+    for (let i = 0; i < 42; i++) {
+      const isWood = i % 2 === 0;
+      const geo = new THREE.BoxGeometry(3.8, 0.16, 2.2);
+      const mat = new THREE.MeshLambertMaterial({ color: isWood ? 0xf59e0b : 0xfbbf24 });
+      const plank = new THREE.Mesh(geo, mat);
+      plank.position.set(0, 0.08, -i * 2.5 + 8);
+      pathGroup.add(plank);
+      planks.push(plank);
+    }
+
+    // สร้างตัวละครน้องกระต่าย 3 มิติที่วิ่งได้จริง
+    const bunny = new THREE.Group();
+    const whiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    const pinkMat = new THREE.MeshLambertMaterial({ color: 0xfda4af });
+    const scarfMat = new THREE.MeshLambertMaterial({ color: 0xf97316 });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+
+    const bodyMesh = new THREE.Mesh(new THREE.SphereGeometry(0.68, 20, 20), whiteMat);
+    bodyMesh.scale.set(0.95, 1.15, 1.1);
+    bodyMesh.position.y = 0.95;
+    bunny.add(bodyMesh);
+
+    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.58, 20, 20), whiteMat);
+    headMesh.position.set(0, 1.75, -0.15);
+    bunny.add(headMesh);
+
+    const scarfMesh = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.11, 10, 24), scarfMat);
+    scarfMesh.rotation.x = Math.PI / 2;
+    scarfMesh.position.set(0, 1.38, -0.08);
+    bunny.add(scarfMesh);
+
+    const tailMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 14), whiteMat);
+    tailMesh.position.set(0, 0.85, 0.72);
+    bunny.add(tailMesh);
+
+    function makeEar(xOffset) {
+      const earGroup = new THREE.Group();
+      const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.85, 14), whiteMat);
+      outer.position.y = 0.42;
+      const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.65, 12), pinkMat);
+      inner.position.set(0, 0.42, -0.07);
+      earGroup.add(outer, inner);
+      earGroup.position.set(xOffset, 2.15, -0.1);
+      return earGroup;
+    }
+    const leftEar = makeEar(-0.24);
+    const rightEar = makeEar(0.24);
+    bunny.add(leftEar, rightEar);
+
+    const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), eyeMat);
+    leftEye.position.set(-0.22, 1.82, -0.66);
+    const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), eyeMat);
+    rightEye.position.set(0.22, 1.82, -0.66);
+    bunny.add(leftEye, rightEye);
+
+    function makeLeg(x, z) {
+      const leg = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), whiteMat);
+      leg.scale.set(0.85, 0.75, 1.35);
+      leg.position.set(x, 0.24, z);
+      return leg;
+    }
+    const legFL = makeLeg(-0.34, -0.35);
+    const legFR = makeLeg(0.34, -0.35);
+    const legBL = makeLeg(-0.38, 0.35);
+    const legBR = makeLeg(0.38, 0.35);
+    bunny.add(legFL, legFR, legBL, legBR);
+
+    bunny.position.set(0, 0.12, 1.8);
+    scene.add(bunny);
+
+    // ต้นสน 3D และภูเขาสองข้างทาง
+    const props3D = [];
+    function spawnTree(x, z) {
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.25, 0.35, 1.4, 10),
+        new THREE.MeshLambertMaterial({ color: 0x78350f })
+      );
+      trunk.position.y = 0.7;
+      const leaves1 = new THREE.Mesh(
+        new THREE.ConeGeometry(1.3, 2.2, 12),
+        new THREE.MeshLambertMaterial({ color: 0x16a34a })
+      );
+      leaves1.position.y = 2.1;
+      const leaves2 = new THREE.Mesh(
+        new THREE.ConeGeometry(0.95, 1.8, 12),
+        new THREE.MeshLambertMaterial({ color: 0x22c55e })
+      );
+      leaves2.position.y = 3.2;
+      tree.add(trunk, leaves1, leaves2);
+      tree.position.set(x, 0, z);
+      scene.add(tree);
+      props3D.push(tree);
+    }
+
+    for (let i = 0; i < 28; i++) {
+      const z = -i * 4 + 8;
+      spawnTree(-4.8 - (i % 3) * 2.4, z);
+      spawnTree(4.8 + ((i + 1) % 3) * 2.4, z - 1.5);
+    }
+
+    // เหรียญดาวทอง 3D ลอยบนเส้นทาง
+    const coins = [];
+    const coinGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.14, 20);
+    const coinMat = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
+    for (let i = 0; i < 8; i++) {
+      const coin = new THREE.Mesh(coinGeo, coinMat);
+      coin.rotation.x = Math.PI / 2;
+      coin.position.set((i % 3 - 1) * 1.1, 1.15, -i * 11 - 6);
+      scene.add(coin);
+      coins.push(coin);
+    }
+
+    // ซุ้มประตูคำถาม 3 มิติข้างหน้า
+    const gateGroup = new THREE.Group();
+    const pillarGeo = new THREE.BoxGeometry(0.45, 3.6, 0.45);
+    const pillarMat = new THREE.MeshLambertMaterial({ color: 0xf97316 });
+    const leftPillar = new THREE.Mesh(pillarGeo, pillarMat);
+    leftPillar.position.set(-2.1, 1.8, 0);
+    const rightPillar = new THREE.Mesh(pillarGeo, pillarMat);
+    rightPillar.position.set(2.1, 1.8, 0);
+    const topArch = new THREE.Mesh(
+      new THREE.BoxGeometry(4.8, 0.55, 0.55),
+      new THREE.MeshLambertMaterial({ color: 0x0284c7 })
+    );
+    topArch.position.set(0, 3.6, 0);
+    gateGroup.add(leftPillar, rightPillar, topArch);
+    gateGroup.position.set(0, 0, -14);
+    scene.add(gateGroup);
+
+    let runSpeed = 9.5;
+    let boostTimer = 0;
+    let jumpTimer = 0;
+    let targetLaneX = 0;
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function playTone(type) {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioCtx();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (type === "correct") {
+          osc.frequency.setValueAtTime(620, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(920, audioCtx.currentTime + 0.09);
+          gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.24);
+        } else {
+          osc.frequency.setValueAtTime(240, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.11, audioCtx.currentTime);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.22);
+        }
+      } catch (_) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("btn-sound").textContent = soundEnabled ? "เสียง: เปิด" : "เสียง: ปิด";
+    }
+
+    function showStatus(msg) {
+      statusMsgEl.textContent = msg;
+      statusMsgEl.classList.remove("hidden");
+    }
+
+    function showStartModal() {
+      document.getElementById("end-modal").classList.remove("active");
+      document.getElementById("start-modal").classList.add("active");
+    }
+
+    function renderQuestionUI() {
+      const item = QUESTIONS[currentIndex];
+      document.getElementById("hud-progress").textContent =
+        `🐰 Loanword Valley 3D | ข้อ ${currentIndex + 1} / ${QUESTIONS.length}`;
+      document.getElementById("hud-score").textContent = `คะแนน: ${score}`;
+      document.getElementById("question-text").textContent = `ข้อที่ ${currentIndex + 1}: ${item.q} ?`;
+      const fb = document.getElementById("feedback-text");
+      fb.textContent = "เลือกคำตอบเพื่อให้น้องกระต่ายกระโดดพุ่งผ่านซุ้มประตู 3 มิติ!";
+      fb.className = "text-xs sm:text-sm font-bold text-slate-600 mt-1";
+
+      choiceBtns.forEach((btn, idx) => {
+        btn.className = "choice-btn";
+        btn.querySelector("span").textContent = item.choices[idx];
+        btn.querySelector(".dwell-bar").style.width = "0%";
+      });
+    }
+
+    function handleChoiceClick(idx) {
+      if (lockedNext) return;
+      lockedNext = true;
+      const item = QUESTIONS[currentIndex];
+      const fb = document.getElementById("feedback-text");
+
+      // ให้น้องกระต่ายพุ่งตัวและกระโดดข้ามด่าน 3D
+      targetLaneX = (idx - 1.5) * 0.65;
+      jumpTimer = 0.65;
+      boostTimer = 1.15;
+
+      if (idx === item.ans) {
+        score += 10;
+        choiceBtns[idx].classList.add("correct");
+        fb.textContent = `ยอดเยี่ยม! ${item.tip}`;
+        fb.className = "text-xs sm:text-sm font-extrabold text-emerald-700 mt-1";
+        playTone("correct");
+      } else {
+        choiceBtns[idx].classList.add("wrong");
+        choiceBtns[item.ans].classList.add("correct");
+        fb.textContent = `ยังไม่ถูกนะ — ${item.tip}`;
+        fb.className = "text-xs sm:text-sm font-extrabold text-rose-700 mt-1";
+        playTone("wrong");
+      }
+
+      document.getElementById("hud-score").textContent = `คะแนน: ${score}`;
+
+      setTimeout(() => {
+        if (currentIndex + 1 < QUESTIONS.length) {
+          currentIndex++;
+          targetLaneX = 0;
+          gateGroup.position.z = -24;
+          lockedNext = false;
+          renderQuestionUI();
+        } else {
+          document.getElementById("end-score").textContent = `${score} / ${QUESTIONS.length * 10}`;
+          document.getElementById("end-summary").textContent =
+            `ตอบถูก ${score / 10} จาก ${QUESTIONS.length} ข้อ วิ่งเก่งมากครับ!`;
+          document.getElementById("end-modal").classList.add("active");
+          lockedNext = false;
+        }
+      }, 1250);
+    }
+
+    function restartGame() {
+      currentIndex = 0;
+      score = 0;
+      lockedNext = false;
+      targetLaneX = 0;
+      document.getElementById("end-modal").classList.remove("active");
+      renderQuestionUI();
+    }
+
+    async function startWithCamera() {
+      statusMsgEl.classList.add("hidden");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showStatus("เบราว์เซอร์นี้ไม่รองรับกล้อง กดปุ่มเล่นด้วยเมาส์ / แตะหน้าจอได้เลยครับ");
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        videoEl.srcObject = stream;
+        videoEl.style.display = "block";
+        await videoEl.play();
+        cameraActive = true;
+
+        if (typeof window.Hands === "function" && typeof window.Camera === "function") {
+          mpHands = new window.Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+          });
+          mpHands.setOptions({
+            maxNumHands: 1,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.65,
+            minTrackingConfidence: 0.6
+          });
+          mpHands.onResults((results) => {
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+              const lm = results.multiHandLandmarks[0];
+              const tip = lm[8];
+              const thumb = lm[4];
+              const x = (1 - tip.x) * window.innerWidth;
+              const y = tip.y * window.innerHeight;
+              const dist = Math.hypot((1 - tip.x) - (1 - thumb.x), tip.y - thumb.y);
+              updateHandPointer(x, y, dist < 0.055);
+            } else {
+              cursorEl.style.display = "none";
+              clearDwell();
+            }
+          });
+
+          mpCamera = new window.Camera(videoEl, {
+            onFrame: async () => {
+              if (cameraActive && mpHands) await mpHands.send({ image: videoEl });
+            },
+            width: 640,
+            height: 480
+          });
+          await mpCamera.start();
+        }
+        document.getElementById("start-modal").classList.remove("active");
+      } catch (err) {
+        showStatus("ไม่สามารถเปิดกล้องได้: " + (err && err.message ? err.message : "กรุณาอนุญาตกล้อง หรือกดเล่นแบบ 3D เต็มจอ"));
+      }
+    }
+
+    function startWithoutCamera() {
+      statusMsgEl.classList.add("hidden");
+      cameraActive = false;
+      videoEl.style.display = "none";
+      cursorEl.style.display = "none";
+      document.getElementById("start-modal").classList.remove("active");
+    }
+
+    function clearDwell() {
+      hoveredIdx = null;
+      choiceBtns.forEach((b) => (b.querySelector(".dwell-bar").style.width = "0%"));
+    }
+
+    function updateHandPointer(x, y, pinching) {
+      cursorEl.style.display = "block";
+      cursorEl.style.left = `${x}px`;
+      cursorEl.style.top = `${y}px`;
+      cursorEl.classList.toggle("pinching", pinching);
+
+      if (lockedNext ||
+          document.getElementById("start-modal").classList.contains("active") ||
+          document.getElementById("end-modal").classList.contains("active")) {
+        clearDwell();
+        return;
+      }
+
+      let found = null;
+      choiceBtns.forEach((btn, idx) => {
+        const r = btn.getBoundingClientRect();
+        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) found = idx;
+      });
+
+      if (pinching && !wasPinching && found !== null) {
+        wasPinching = true;
+        clearDwell();
+        handleChoiceClick(found);
+        return;
+      }
+      wasPinching = pinching;
+
+      if (found !== null) {
+        if (hoveredIdx !== found) {
+          clearDwell();
+          hoveredIdx = found;
+          hoverStart = performance.now();
+        } else {
+          const pct = Math.min(100, ((performance.now() - hoverStart) / 900) * 100);
+          choiceBtns[found].querySelector(".dwell-bar").style.width = `${pct}%`;
+          if (pct >= 100) {
+            clearDwell();
+            handleChoiceClick(found);
+          }
+        }
+      } else {
+        clearDwell();
+      }
+    }
+
+    // ลูปแอนิเมชันวิ่ง 3 มิติ 60fps
+    let lastTime = performance.now();
+    function animate(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const currentSpeed = boostTimer > 0 ? runSpeed * 2.2 : runSpeed;
+      if (boostTimer > 0) boostTimer -= dt;
+
+      // เลื่อนแผ่นทางวิ่งและต้นไม้เข้าหาตัวเพื่อสร้างความรู้สึกวิ่งไปข้างหน้าเร็วๆ
+      for (const plank of planks) {
+        plank.position.z += currentSpeed * dt;
+        if (plank.position.z > 10) plank.position.z -= 42 * 2.5;
+      }
+
+      for (const tree of props3D) {
+        tree.position.z += currentSpeed * dt;
+        if (tree.position.z > 12) tree.position.z -= 28 * 4;
+      }
+
+      for (const coin of coins) {
+        coin.rotation.z += 3.5 * dt;
+        coin.position.z += currentSpeed * dt;
+        if (coin.position.z > 10) coin.position.z -= 88;
+      }
+
+      if (gateGroup.position.z < -8) {
+        gateGroup.position.z += currentSpeed * 0.55 * dt;
+      } else if (boostTimer > 0) {
+        gateGroup.position.z += currentSpeed * 1.4 * dt;
+      }
+
+      // ท่าวิ่งซอยเท้า หูเด้ง และกระโดดของน้องกระต่าย 3D
+      const stride = now * (boostTimer > 0 ? 0.024 : 0.015);
+      bunny.position.x += (targetLaneX - bunny.position.x) * Math.min(1, dt * 8);
+
+      let jumpY = Math.abs(Math.sin(stride)) * 0.22;
+      if (jumpTimer > 0) {
+        jumpTimer -= dt;
+        const progress = 1 - Math.max(0, jumpTimer / 0.65);
+        jumpY += Math.sin(progress * Math.PI) * 1.65;
+        bunny.rotation.x = Math.sin(progress * Math.PI * 2) * 0.25;
+      } else {
+        bunny.rotation.x = 0.08;
+      }
+      bunny.position.y = 0.14 + jumpY;
+
+      leftEar.rotation.x = -0.25 - Math.sin(stride) * 0.22;
+      rightEar.rotation.x = -0.25 + Math.sin(stride) * 0.22;
+      legFL.position.z = -0.35 + Math.sin(stride) * 0.28;
+      legFR.position.z = -0.35 - Math.sin(stride) * 0.28;
+      legBL.position.z = 0.35 - Math.sin(stride) * 0.28;
+      legBR.position.z = 0.35 + Math.sin(stride) * 0.28;
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+
+    renderQuestionUI();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
